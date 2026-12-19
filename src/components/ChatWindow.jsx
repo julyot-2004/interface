@@ -42,23 +42,14 @@ function dayLabel(value) {
   if (!value) return 'Date inconnue';
 
   const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return 'Date inconnue';
-  }
+  if (Number.isNaN(date.getTime())) return 'Date inconnue';
 
   const today = new Date();
   const yesterday = new Date();
-
   yesterday.setDate(today.getDate() - 1);
 
-  if (date.toDateString() === today.toDateString()) {
-    return 'Aujourd’hui';
-  }
-
-  if (date.toDateString() === yesterday.toDateString()) {
-    return 'Hier';
-  }
+  if (date.toDateString() === today.toDateString()) return 'Aujourd’hui';
+  if (date.toDateString() === yesterday.toDateString()) return 'Hier';
 
   return date.toLocaleDateString([], {
     weekday: 'long',
@@ -72,13 +63,8 @@ function dayLabel(value) {
 // ==========================================
 
 function createConferenceId() {
-  if (globalThis.crypto?.randomUUID) {
-    return globalThis.crypto.randomUUID();
-  }
-
-  return `${Date.now()}-${Math.random()
-    .toString(36)
-    .slice(2, 14)}`;
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 14)}`;
 }
 
 // ==========================================
@@ -87,14 +73,8 @@ function createConferenceId() {
 
 function firstValue(...values) {
   for (const value of values) {
-    if (
-      typeof value === 'string' &&
-      value.trim()
-    ) {
-      return value.trim();
-    }
+    if (typeof value === 'string' && value.trim()) return value.trim();
   }
-
   return '';
 }
 
@@ -138,9 +118,7 @@ function getProfileAvatar(profile) {
 // ==========================================
 
 function enrichMessage(message, user, conversation) {
-  if (!message || typeof message !== 'object') {
-    return message;
-  }
+  if (!message || typeof message !== 'object') return message;
 
   const senderId = String(
     message.sender_id ??
@@ -152,30 +130,17 @@ function enrichMessage(message, user, conversation) {
   );
 
   const currentUserId = String(user?.id ?? '');
-
-  const members = Array.isArray(conversation?.members)
-    ? conversation.members
-    : [];
-
-  const candidates = [
-    ...members,
-    conversation?.otherUser,
-    user
-  ].filter(Boolean);
-
+  const members = Array.isArray(conversation?.members) ? conversation.members : [];
+  const candidates = [...members, conversation?.otherUser, user].filter(Boolean);
   let senderProfile = null;
 
   if (senderId) {
-    senderProfile = candidates.find(profile => {
-      return String(getProfileId(profile) ?? '') === senderId;
-    }) || null;
+    senderProfile = candidates.find(profile =>
+      String(getProfileId(profile) ?? '') === senderId
+    ) || null;
   }
 
-  if (!senderProfile) {
-    senderProfile = message.sender ||
-      message.user ||
-      null;
-  }
+  if (!senderProfile) senderProfile = message.sender || message.user || null;
 
   if (
     !senderProfile &&
@@ -186,11 +151,7 @@ function enrichMessage(message, user, conversation) {
     senderProfile = conversation?.otherUser || null;
   }
 
-  if (
-    !senderProfile &&
-    senderId &&
-    senderId === currentUserId
-  ) {
+  if (!senderProfile && senderId && senderId === currentUserId) {
     senderProfile = user || null;
   }
 
@@ -228,7 +189,6 @@ function enrichMessage(message, user, conversation) {
 
 function getUploadedFileUrl(data) {
   const file = data?.file;
-
   const possibleUrl = [
     typeof file === 'string' ? file : '',
     file?.url,
@@ -243,20 +203,9 @@ function getUploadedFileUrl(data) {
   ];
 
   const value = firstValue(...possibleUrl);
-
   if (!value) return '';
-
-  if (/^https?:\/\//i.test(value)) {
-    return value;
-  }
-
-  if (
-    value.startsWith('/uploads/') ||
-    value.startsWith('uploads/')
-  ) {
-    return value;
-  }
-
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.startsWith('/uploads/') || value.startsWith('uploads/')) return value;
   return '';
 }
 
@@ -275,33 +224,22 @@ export default function ChatWindow({
 
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
-
   const [reply, setReply] = useState(null);
   const [editing, setEditing] = useState(null);
-
   const [typingUsers, setTypingUsers] = useState([]);
   const [notice, setNotice] = useState('');
-
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-
   const [infoOpen, setInfoOpen] = useState(false);
-
   const [groupConference, setGroupConference] = useState(null);
   const [groupCallInvite, setGroupCallInvite] = useState(null);
 
   const [groupTitle, setGroupTitle] = useState(
-    conversation?.title ||
-    conversation?.displayName ||
-    ''
+    conversation?.title || conversation?.displayName || ''
   );
-
   const [groupAvatar, setGroupAvatar] = useState(
-    conversation?.avatar_url ||
-    conversation?.avatarUrl ||
-    null
+    conversation?.avatar_url || conversation?.avatarUrl || null
   );
-
   const [groupEditOpen, setGroupEditOpen] = useState(false);
   const [groupTitleDraft, setGroupTitleDraft] = useState('');
   const [groupAvatarFile, setGroupAvatarFile] = useState(null);
@@ -317,61 +255,46 @@ export default function ChatWindow({
   const conversationId = conversation?.id;
   const other = conversation?.otherUser;
   const isGroup = conversation?.type === 'group';
-
-  const isOnline = other
-    ? Boolean(presence[other.id])
-    : false;
+  const isOnline = other ? Boolean(presence[other.id]) : false;
 
   // ==========================================
   // CURRENT USER ROLE
   // ==========================================
 
   const currentMembership = useMemo(() => {
-    const members = Array.isArray(conversation?.members)
-      ? conversation.members
-      : [];
-
-    return members.find(member => {
-      return (
-        String(getProfileId(member)) === String(user?.id) ||
-        String(member.user_id) === String(user?.id)
-      );
-    }) || null;
+    const members = Array.isArray(conversation?.members) ? conversation.members : [];
+    return members.find(member =>
+      String(getProfileId(member)) === String(user?.id) ||
+      String(member.user_id) === String(user?.id)
+    ) || null;
   }, [conversation?.members, user?.id]);
 
-  const currentRole = String(
-    currentMembership?.member_role || ''
-  ).toLowerCase();
-
+  const currentRole = String(currentMembership?.member_role || '').toLowerCase();
   const canManageGroup = Boolean(
-    isGroup &&
-    (currentRole === 'owner' || currentRole === 'admin')
+    isGroup && (currentRole === 'owner' || currentRole === 'admin')
   );
 
   // ==========================================
   // ACTIVE CONVERSATION PROFILE
   // ==========================================
 
-  const activeConversation = useMemo(() => {
-    return {
-      ...conversation,
-      title: isGroup ? groupTitle : conversation?.title,
-      displayName: isGroup
-        ? groupTitle || conversation?.displayName
-        : conversation?.displayName,
-      avatar_url: isGroup ? groupAvatar : conversation?.avatar_url
-    };
-  }, [conversation, isGroup, groupTitle, groupAvatar]);
+  const activeConversation = useMemo(() => ({
+    ...conversation,
+    title: isGroup ? groupTitle : conversation?.title,
+    displayName: isGroup
+      ? groupTitle || conversation?.displayName
+      : conversation?.displayName,
+    avatar_url: isGroup ? groupAvatar : conversation?.avatar_url
+  }), [conversation, isGroup, groupTitle, groupAvatar]);
 
   // ==========================================
   // ENRICH ALL MESSAGES
   // ==========================================
 
-  const messagesWithProfiles = useMemo(() => {
-    return messages.map(message =>
-      enrichMessage(message, user, activeConversation)
-    );
-  }, [messages, user, activeConversation]);
+  const messagesWithProfiles = useMemo(
+    () => messages.map(message => enrichMessage(message, user, activeConversation)),
+    [messages, user, activeConversation]
+  );
 
   // ==========================================
   // GROUP AVATAR PREVIEW
@@ -382,12 +305,8 @@ export default function ChatWindow({
     return URL.createObjectURL(groupAvatarFile);
   }, [groupAvatarFile]);
 
-  useEffect(() => {
-    return () => {
-      if (groupAvatarPreview) {
-        URL.revokeObjectURL(groupAvatarPreview);
-      }
-    };
+  useEffect(() => () => {
+    if (groupAvatarPreview) URL.revokeObjectURL(groupAvatarPreview);
   }, [groupAvatarPreview]);
 
   // ==========================================
@@ -397,7 +316,6 @@ export default function ChatWindow({
   const scrollBottom = useCallback((behavior = 'smooth') => {
     requestAnimationFrame(() => {
       if (!listRef.current) return;
-
       listRef.current.scrollTo({
         top: listRef.current.scrollHeight,
         behavior: behavior === 'instant' ? 'auto' : behavior
@@ -410,17 +328,8 @@ export default function ChatWindow({
   // ==========================================
 
   useEffect(() => {
-    setGroupTitle(
-      conversation?.title ||
-      conversation?.displayName ||
-      ''
-    );
-
-    setGroupAvatar(
-      conversation?.avatar_url ||
-      conversation?.avatarUrl ||
-      null
-    );
+    setGroupTitle(conversation?.title || conversation?.displayName || '');
+    setGroupAvatar(conversation?.avatar_url || conversation?.avatarUrl || null);
   }, [
     conversation?.id,
     conversation?.title,
@@ -454,7 +363,6 @@ export default function ChatWindow({
     if (!conversationId) return undefined;
 
     let alive = true;
-
     setLoading(true);
     setMessages([]);
     setReply(null);
@@ -466,16 +374,10 @@ export default function ChatWindow({
 
     async function loadMessages() {
       try {
-        const { data } = await api.get(
-          `/conversations/${conversationId}/messages`
-        );
-
+        const { data } = await api.get(`/conversations/${conversationId}/messages`);
         if (!alive) return;
 
-        const loadedMessages = Array.isArray(data?.messages)
-          ? data.messages
-          : [];
-
+        const loadedMessages = Array.isArray(data?.messages) ? data.messages : [];
         setMessages(loadedMessages);
         scrollBottom('instant');
       } catch (error) {
@@ -491,16 +393,11 @@ export default function ChatWindow({
     }
 
     loadMessages();
-
     socket?.emit('conversation:read', { conversationId });
 
     return () => {
       alive = false;
-
-      if (typingTimer.current) {
-        clearTimeout(typingTimer.current);
-      }
-
+      if (typingTimer.current) clearTimeout(typingTimer.current);
       socket?.emit('typing:stop', { conversationId });
     };
   }, [conversationId, socket, scrollBottom]);
@@ -513,79 +410,45 @@ export default function ChatWindow({
     if (!socket || !conversationId) return undefined;
 
     const add = message => {
-      const messageConversationId =
-        message?.conversation_id ??
-        message?.conversationId;
-
-      if (String(messageConversationId) !== String(conversationId)) {
-        return;
-      }
+      const messageConversationId = message?.conversation_id ?? message?.conversationId;
+      if (String(messageConversationId) !== String(conversationId)) return;
 
       setMessages(current => {
-        const exists = current.some(
-          item => String(item.id) === String(message.id)
-        );
-
+        const exists = current.some(item => String(item.id) === String(message.id));
         if (exists) {
           return current.map(item =>
-            String(item.id) === String(message.id)
-              ? { ...item, ...message }
-              : item
+            String(item.id) === String(message.id) ? { ...item, ...message } : item
           );
         }
-
         return [...current, message];
       });
 
-      const senderId = String(
-        message.sender_id ??
-        message.senderId ??
-        ''
-      );
-
+      const senderId = String(message.sender_id ?? message.senderId ?? '');
       if (senderId && senderId !== String(user?.id)) {
         socket.emit('conversation:read', { conversationId });
       }
-
       scrollBottom();
     };
 
     const update = message => {
-      const messageConversationId =
-        message?.conversation_id ??
-        message?.conversationId;
+      const messageConversationId = message?.conversation_id ?? message?.conversationId;
+      if (String(messageConversationId) !== String(conversationId)) return;
 
-      if (String(messageConversationId) !== String(conversationId)) {
-        return;
-      }
-
-      setMessages(current =>
-        current.map(item =>
-          String(item.id) === String(message.id)
-            ? { ...item, ...message }
-            : item
-        )
-      );
+      setMessages(current => current.map(item =>
+        String(item.id) === String(message.id) ? { ...item, ...message } : item
+      ));
     };
 
     const typing = payload => {
       if (!payload) return;
-
       if (
         String(payload.conversationId) !== String(conversationId) ||
         String(payload.userId) === String(user?.id)
-      ) {
-        return;
-      }
+      ) return;
 
       setTypingUsers(current => {
-        if (payload.typing) {
-          return [...new Set([...current, payload.userId])];
-        }
-
-        return current.filter(
-          id => String(id) !== String(payload.userId)
-        );
+        if (payload.typing) return [...new Set([...current, payload.userId])];
+        return current.filter(id => String(id) !== String(payload.userId));
       });
     };
 
@@ -608,24 +471,14 @@ export default function ChatWindow({
     if (!socket || !isGroup) return undefined;
 
     const receiveInvite = payload => {
-      if (String(payload?.conversationId) !== String(conversationId)) {
-        return;
-      }
-
-      if (String(payload?.inviter?.id) === String(user?.id)) {
-        return;
-      }
-
+      if (String(payload?.conversationId) !== String(conversationId)) return;
+      if (String(payload?.inviter?.id) === String(user?.id)) return;
       if (!payload?.conferenceId) return;
-
       setGroupCallInvite(payload);
     };
 
     socket.on('group-call:invite', receiveInvite);
-
-    return () => {
-      socket.off('group-call:invite', receiveInvite);
-    };
+    return () => socket.off('group-call:invite', receiveInvite);
   }, [socket, isGroup, conversationId, user?.id]);
 
   // ==========================================
@@ -634,9 +487,7 @@ export default function ChatWindow({
 
   const openGroupProfileEditor = () => {
     if (!canManageGroup) {
-      setNotice(
-        'Seuls les administrateurs peuvent modifier le profil du groupe.'
-      );
+      setNotice('Seuls les administrateurs peuvent modifier le profil du groupe.');
       return;
     }
 
@@ -656,7 +507,6 @@ export default function ChatWindow({
   const selectGroupAvatar = event => {
     const file = event.target.files?.[0];
     event.target.value = '';
-
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
@@ -665,9 +515,7 @@ export default function ChatWindow({
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setGroupProfileError(
-        'La photo du groupe ne doit pas dépasser 5 Mo.'
-      );
+      setGroupProfileError('La photo du groupe ne doit pas dépasser 5 Mo.');
       return;
     }
 
@@ -696,18 +544,13 @@ export default function ChatWindow({
     event?.preventDefault();
 
     if (!canManageGroup) {
-      setGroupProfileError(
-        'Vous ne pouvez pas modifier le profil de ce groupe.'
-      );
+      setGroupProfileError('Vous ne pouvez pas modifier le profil de ce groupe.');
       return;
     }
 
     const title = groupTitleDraft.trim();
-
     if (title.length < 2 || title.length > 100) {
-      setGroupProfileError(
-        'Le nom du groupe doit contenir entre 2 et 100 caractères.'
-      );
+      setGroupProfileError('Le nom du groupe doit contenir entre 2 et 100 caractères.');
       return;
     }
 
@@ -721,14 +564,11 @@ export default function ChatWindow({
       if (groupAvatarFile) {
         const form = new FormData();
         form.append('file', groupAvatarFile);
-
         const { data } = await api.post('/uploads', form);
         avatarUrl = getUploadedFileUrl(data);
 
         if (!avatarUrl) {
-          throw new Error(
-            'Le serveur n’a pas retourné une URL valide pour la photo.'
-          );
+          throw new Error('Le serveur n’a pas retourné une URL valide pour la photo.');
         }
       } else if (removeGroupAvatar) {
         avatarUrl = null;
@@ -740,27 +580,19 @@ export default function ChatWindow({
       );
 
       if (!data?.success) {
-        throw new Error(
-          data?.message ||
-          'Impossible de mettre à jour le profil du groupe.'
-        );
+        throw new Error(data?.message || 'Impossible de mettre à jour le profil du groupe.');
       }
 
       const updatedConversation = data.conversation || {};
-
       setGroupTitle(updatedConversation.title || title);
       setGroupAvatar(
         updatedConversation.avatar_url !== undefined
           ? updatedConversation.avatar_url
           : avatarUrl
       );
-
       setGroupAvatarFile(null);
       setRemoveGroupAvatar(false);
-      setGroupProfileSuccess(
-        'Le profil du groupe a été mis à jour avec succès.'
-      );
-
+      setGroupProfileSuccess('Le profil du groupe a été mis à jour avec succès.');
       setGroupEditOpen(false);
       setInfoOpen(true);
     } catch (error) {
@@ -788,28 +620,20 @@ export default function ChatWindow({
     const newConferenceId = createConferenceId();
     setGroupCallInvite(null);
     setNotice('');
-
-    setGroupConference({
-      conferenceId: newConferenceId,
-      isInitiator: true
-    });
+    setGroupConference({ conferenceId: newConferenceId, isInitiator: true });
   }, [socket]);
 
   const acceptGroupConference = useCallback(() => {
     if (!groupCallInvite?.conferenceId) return;
-
     setGroupConference({
       conferenceId: groupCallInvite.conferenceId,
       isInitiator: false
     });
-
     setGroupCallInvite(null);
     setNotice('');
   }, [groupCallInvite]);
 
-  const ignoreGroupConference = useCallback(() => {
-    setGroupCallInvite(null);
-  }, []);
+  const ignoreGroupConference = useCallback(() => setGroupCallInvite(null), []);
 
   // ==========================================
   // SEARCH MESSAGES
@@ -831,9 +655,7 @@ export default function ChatWindow({
   // ==========================================
 
   const send = async ({ text, file }) => {
-    if (!socket) {
-      throw new Error('Connexion au serveur impossible.');
-    }
+    if (!socket) throw new Error('Connexion au serveur impossible.');
 
     let attachment = null;
     let messageType = 'text';
@@ -845,13 +667,10 @@ export default function ChatWindow({
 
       const form = new FormData();
       form.append('file', file);
-
       const { data } = await api.post('/uploads', form);
 
       if (!data?.file) {
-        throw new Error(
-          'Le serveur n’a pas retourné le fichier envoyé.'
-        );
+        throw new Error('Le serveur n’a pas retourné le fichier envoyé.');
       }
 
       attachment = data.file;
@@ -875,13 +694,10 @@ export default function ChatWindow({
           }
 
           setMessages(current => {
-            const exists = current.some(
-              item => String(item.id) === String(result.message.id)
-            );
+            const exists = current.some(item => String(item.id) === String(result.message.id));
             if (exists) return current;
             return [...current, result.message];
           });
-
           resolve();
         }
       );
@@ -898,13 +714,9 @@ export default function ChatWindow({
 
   const onTyping = () => {
     if (!socket) return;
-
     socket.emit('typing:start', { conversationId });
 
-    if (typingTimer.current) {
-      clearTimeout(typingTimer.current);
-    }
-
+    if (typingTimer.current) clearTimeout(typingTimer.current);
     typingTimer.current = setTimeout(() => {
       socket.emit('typing:stop', { conversationId });
     }, 1300);
@@ -920,71 +732,41 @@ export default function ChatWindow({
   };
 
   const saveEdit = async body => {
-    if (!socket) {
-      throw new Error('Connexion au serveur impossible.');
-    }
-    if (!editing?.id) {
-      throw new Error('Message à modifier introuvable.');
-    }
+    if (!socket) throw new Error('Connexion au serveur impossible.');
+    if (!editing?.id) throw new Error('Message à modifier introuvable.');
 
     return new Promise((resolve, reject) => {
-      socket.emit(
-        'message:edit',
-        { messageId: editing.id, body },
-        result => {
-          if (!result?.ok || !result.message) {
-            reject(
-              new Error(
-                result?.message || 'Modification impossible.'
-              )
-            );
-            return;
-          }
-
-          setMessages(current =>
-            current.map(item =>
-              String(item.id) === String(editing.id)
-                ? { ...item, ...result.message }
-                : item
-            )
-          );
-
-          setEditing(null);
-          resolve();
+      socket.emit('message:edit', { messageId: editing.id, body }, result => {
+        if (!result?.ok || !result.message) {
+          reject(new Error(result?.message || 'Modification impossible.'));
+          return;
         }
-      );
+
+        setMessages(current => current.map(item =>
+          String(item.id) === String(editing.id) ? { ...item, ...result.message } : item
+        ));
+        setEditing(null);
+        resolve();
+      });
     });
   };
 
   const deleteMessage = message => {
     if (!socket) return;
-
-    if (
-      !window.confirm(
-        'Supprimer ce message pour tous les participants ?'
-      )
-    ) {
-      return;
-    }
+    if (!window.confirm('Supprimer ce message pour tous les participants ?')) return;
 
     socket.emit(
       'message:delete',
       { messageId: message.id, forEveryone: true },
       result => {
         if (!result?.ok || !result.message) {
-          setNotice(
-            result?.message || 'Suppression impossible.'
-          );
+          setNotice(result?.message || 'Suppression impossible.');
           return;
         }
 
-        setMessages(current =>
-          current.map(item =>
-            String(item.id) === String(message.id)
-              ? { ...item, ...result.message }
-              : item
-          )
-        );
+        setMessages(current => current.map(item =>
+          String(item.id) === String(message.id) ? { ...item, ...result.message } : item
+        ));
       }
     );
   };
@@ -998,13 +780,9 @@ export default function ChatWindow({
         return;
       }
 
-      setMessages(current =>
-        current.map(item =>
-          String(item.id) === String(messageId)
-            ? { ...item, ...result.message }
-            : item
-        )
-      );
+      setMessages(current => current.map(item =>
+        String(item.id) === String(messageId) ? { ...item, ...result.message } : item
+      ));
     });
   };
 
@@ -1021,38 +799,25 @@ export default function ChatWindow({
         : '';
 
   const currentUserId = user?.id;
-
-  // ==========================================
-  // RENDER
-  // ==========================================
-
   let previousDay = '';
 
   const groupMemberNames = useMemo(() => {
     if (!isGroup) return '';
-    const list = Array.isArray(conversation?.members)
-      ? conversation.members
-      : [];
+    const list = Array.isArray(conversation?.members) ? conversation.members : [];
     return list
-      .map(m => m.display_name || m.user?.display_name || m.username)
+      .map(member => member.display_name || member.user?.display_name || member.username)
       .filter(Boolean)
       .join(', ');
   }, [isGroup, conversation?.members]);
 
   return (
     <section
-      className="novachat-chat-window relative flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-hidden bg-[#0b141a] text-slate-100"
+      className="novachat-chat-window relative isolate flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-hidden bg-[#0b141a] text-slate-100"
       style={{ touchAction: 'pan-y' }}
     >
-
-      {/* ==================================== */}
       {/* HEADER WHATSAPP DARK */}
-      {/* ==================================== */}
-
-      <header className="relative z-30 flex h-14 min-h-14 w-full min-w-0 shrink-0 items-center justify-between gap-1 border-b border-white/5 bg-[#202c33] px-2 sm:h-16 sm:min-h-16 sm:px-4">
-
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
-
+      <header className="relative z-30 flex h-14 min-h-14 w-full min-w-0 shrink-0 items-center justify-between gap-1 border-b border-white/5 bg-[#202c33] px-1.5 pt-[env(safe-area-inset-top,0px)] sm:h-16 sm:min-h-16 sm:px-4 sm:pt-0">
+        <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3">
           <button
             onClick={onBack}
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 active:scale-95 md:hidden sm:h-10 sm:w-10"
@@ -1065,7 +830,8 @@ export default function ChatWindow({
           <button
             type="button"
             onClick={() => setInfoOpen(true)}
-            className="relative shrink-0"
+            className="relative flex shrink-0 items-center justify-center rounded-full"
+            aria-label="Voir le profil de la conversation"
           >
             <Avatar
               user={
@@ -1079,22 +845,18 @@ export default function ChatWindow({
               size="sm"
               online={isOnline}
             />
-
             {isOnline && !isGroup && (
               <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#202c33] bg-emerald-400" />
             )}
           </button>
 
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 pr-1">
             <h2 className="truncate text-[13px] font-bold leading-5 text-white sm:text-[15px]">
               {activeConversation.displayName}
             </h2>
-
             <p className="mt-0 truncate text-[10px] leading-4 text-slate-400 sm:mt-0.5 sm:text-[12px]">
               {typingUsers.length ? (
-                <span className="font-medium text-emerald-400">
-                  En train d’écrire…
-                </span>
+                <span className="font-medium text-emerald-400">En train d’écrire…</span>
               ) : isGroup ? (
                 groupMemberNames || `${conversation.members?.length || 0} membres`
               ) : isOnline ? (
@@ -1113,13 +875,13 @@ export default function ChatWindow({
 
         {/* ACTIONS STYLE WHATSAPP */}
         <div className="relative flex shrink-0 items-center gap-0 sm:gap-1">
-
           {isGroup ? (
             <button
               onClick={startGroupConference}
-              className="flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-2.5 py-2 text-emerald-400 transition hover:bg-emerald-500/25 active:scale-95"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400 transition hover:bg-emerald-500/25 active:scale-95 sm:h-10 sm:w-auto sm:gap-1.5 sm:rounded-lg sm:px-2.5 sm:py-2"
               title="Démarrer une visioconférence de groupe"
               type="button"
+              aria-label="Démarrer une visioconférence de groupe"
             >
               <Users size={18} />
               <ChevronDown size={14} className="hidden sm:block" />
@@ -1130,41 +892,39 @@ export default function ChatWindow({
                 onClick={() => onStartCall?.('audio', conversation)}
                 className="flex h-9 w-9 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 active:scale-95 sm:h-10 sm:w-10"
                 title="Appel audio"
+                aria-label="Appel audio"
                 type="button"
               >
-                <Phone size={19} />
+                <Phone size={18} />
               </button>
-
               <button
                 onClick={() => onStartCall?.('video', conversation)}
                 className="flex h-9 w-9 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 active:scale-95 sm:h-10 sm:w-10"
                 title="Appel vidéo"
+                aria-label="Appel vidéo"
                 type="button"
               >
-                <Video size={20} />
+                <Video size={19} />
               </button>
             </>
           )}
 
           <button
-            className={`hidden h-9 w-9 items-center justify-center rounded-full transition active:scale-95 sm:flex sm:h-10 sm:w-10 ${
-              searchOpen
-                ? 'bg-white/10 text-emerald-400'
-                : 'text-slate-300 hover:bg-white/10'
+            className={`flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95 sm:h-10 sm:w-10 ${
+              searchOpen ? 'bg-white/10 text-emerald-400' : 'text-slate-300 hover:bg-white/10'
             }`}
             title="Rechercher dans la discussion"
+            aria-label="Rechercher dans la discussion"
             onClick={() => setSearchOpen(value => !value)}
             type="button"
           >
-            <Search size={19} />
+            <Search size={18} />
           </button>
 
           <button
             onClick={() => setInfoOpen(value => !value)}
             className={`flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95 sm:h-10 sm:w-10 ${
-              infoOpen
-                ? 'bg-white/10 text-emerald-400'
-                : 'text-slate-300 hover:bg-white/10'
+              infoOpen ? 'bg-white/10 text-emerald-400' : 'text-slate-300 hover:bg-white/10'
             }`}
             title="Informations"
             aria-label="Informations de la conversation"
@@ -1175,31 +935,25 @@ export default function ChatWindow({
         </div>
       </header>
 
-      {/* ==================================== */}
       {/* SEARCH BAR */}
-      {/* ==================================== */}
-
       {searchOpen && (
-        <div className="relative z-10 flex min-w-0 items-center gap-2 border-b border-white/5 bg-[#111b21] px-3 py-2.5 animate-fade-in sm:px-4">
-
+        <div className="relative z-10 flex min-w-0 shrink-0 items-center gap-2 border-b border-white/5 bg-[#111b21] px-2.5 py-2 sm:px-4 sm:py-2.5 animate-fade-in">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-emerald-400">
             <Search size={15} />
           </span>
-
           <input
             autoFocus
             value={searchTerm}
             onChange={event => setSearchTerm(event.target.value)}
-            className="min-w-0 flex-1 bg-transparent py-1 text-sm font-medium text-white outline-none placeholder:text-slate-500"
+            className="min-w-0 flex-1 bg-transparent py-1 text-[13px] font-medium text-white outline-none placeholder:text-slate-500 sm:text-sm"
             placeholder="Rechercher un mot, un fichier ou un membre…"
+            aria-label="Rechercher dans les messages"
           />
-
           {searchTerm && (
             <span className="hidden shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-400 sm:inline-flex">
               {filteredMessages.length} résultat{filteredMessages.length > 1 ? 's' : ''}
             </span>
           )}
-
           <button
             onClick={() => {
               setSearchTerm('');
@@ -1207,69 +961,54 @@ export default function ChatWindow({
             }}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white active:scale-95"
             type="button"
+            aria-label="Fermer la recherche"
           >
             <X size={15} />
           </button>
         </div>
       )}
 
-      {/* ==================================== */}
       {/* GENERAL NOTICE */}
-      {/* ==================================== */}
-
       {notice && (
-        <div className="relative z-10 mx-2 mt-2 flex min-w-0 items-start justify-between gap-2 rounded-xl bg-rose-500/15 px-3 py-2.5 text-xs font-semibold text-rose-300 ring-1 ring-rose-500/30 animate-fade-in sm:mx-4 sm:mt-3 sm:px-4">
-
+        <div className="relative z-10 mx-2 mt-2 flex min-w-0 shrink-0 items-start justify-between gap-2 rounded-xl bg-rose-500/15 px-3 py-2.5 text-xs font-semibold text-rose-300 ring-1 ring-rose-500/30 animate-fade-in sm:mx-4 sm:mt-3 sm:px-4">
           <span className="flex min-w-0 flex-1 items-start gap-2 break-words [overflow-wrap:anywhere]">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-rose-500/20 text-rose-400">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-rose-400">
               <X size={11} />
             </span>
-            {notice}
+            <span className="min-w-0">{notice}</span>
           </span>
-
           <button
             onClick={() => setNotice('')}
-            className="flex h-6 w-6 items-center justify-center rounded-lg text-rose-300 transition hover:bg-rose-500/20 active:scale-95"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-rose-300 transition hover:bg-rose-500/20 active:scale-95"
             type="button"
+            aria-label="Fermer le message"
           >
             <X size={14} />
           </button>
         </div>
       )}
 
-      {/* ==================================== */}
       {/* GROUP CALL INVITATION */}
-      {/* ==================================== */}
-
       {isGroup && groupCallInvite && !groupConference && (
-        <div className="relative z-10 mx-2 mt-2 overflow-hidden rounded-2xl bg-[#202c33] p-3 shadow-lg ring-1 ring-emerald-500/30 animate-fade-in sm:mx-5 sm:mt-3 sm:p-4">
-
+        <div className="relative z-10 mx-2 mt-2 shrink-0 overflow-hidden rounded-2xl bg-[#202c33] p-3 shadow-lg ring-1 ring-emerald-500/30 animate-fade-in sm:mx-5 sm:mt-3 sm:p-4">
           <div className="relative flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-
             <div className="flex min-w-0 items-center gap-3">
               <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
                 <Video size={20} />
               </div>
-
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 text-sm font-bold text-white">
                   Invitation visio
-                  <span className="rounded bg-emerald-500 px-1.5 py-0.5 text-[8px] font-black uppercase text-white">
-                    Live
-                  </span>
+                  <span className="rounded bg-emerald-500 px-1.5 py-0.5 text-[8px] font-black uppercase text-white">Live</span>
                 </p>
-
                 <p className="mt-0.5 truncate text-xs text-slate-400">
                   <span className="font-bold text-slate-200">
-                    {groupCallInvite.inviter?.display_name ||
-                     groupCallInvite.inviter?.username ||
-                     'Un membre'}
+                    {groupCallInvite.inviter?.display_name || groupCallInvite.inviter?.username || 'Un membre'}
                   </span>{' '}
                   vous invite à rejoindre le groupe.
                 </p>
               </div>
             </div>
-
             <div className="flex w-full shrink-0 gap-2 sm:w-auto">
               <button
                 onClick={ignoreGroupConference}
@@ -1278,7 +1017,6 @@ export default function ChatWindow({
               >
                 Ignorer
               </button>
-
               <button
                 onClick={acceptGroupConference}
                 className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-400 active:scale-95 sm:flex-none"
@@ -1292,21 +1030,15 @@ export default function ChatWindow({
         </div>
       )}
 
-      {/* ==================================== */}
       {/* GROUP INFORMATION DRAWER / POPOVER */}
-      {/* ==================================== */}
-
       {infoOpen && (
         <>
           <div
-            className="fixed inset-0 z-10 bg-black/35 sm:bg-transparent"
+            className="fixed inset-0 z-40 bg-black/45 sm:bg-transparent"
             onClick={() => setInfoOpen(false)}
           />
-
-          <div className="fixed inset-x-0 bottom-0 z-20 max-h-[78dvh] w-full overflow-hidden rounded-t-3xl bg-[#111b21] shadow-2xl ring-1 ring-white/10 animate-scale-in sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-[64px] sm:max-h-[min(75vh,620px)] sm:w-[min(340px,calc(100vw-24px))] sm:rounded-2xl sm:origin-top-right">
-
-            <div className="bg-[#202c33] p-4 pb-3 sm:p-4">
-
+          <div className="fixed inset-x-0 bottom-0 z-50 flex max-h-[min(82dvh,720px)] w-full flex-col overflow-hidden rounded-t-3xl bg-[#111b21] shadow-2xl ring-1 ring-white/10 animate-scale-in sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-[64px] sm:max-h-[min(75vh,620px)] sm:w-[min(340px,calc(100vw-24px))] sm:rounded-2xl sm:origin-top-right">
+            <div className="shrink-0 bg-[#202c33] p-4 pb-3">
               <div className="flex items-center gap-3">
                 <Avatar
                   user={
@@ -1321,18 +1053,20 @@ export default function ChatWindow({
                   size="lg"
                   online={isOnline}
                 />
-
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-white">
-                    {activeConversation.displayName}
-                  </p>
-
+                  <p className="truncate text-sm font-bold text-white">{activeConversation.displayName}</p>
                   <p className="mt-0.5 truncate text-xs text-slate-400">
-                    {isGroup
-                      ? `${conversation.members?.length || 0} membres`
-                      : `@${other?.username || ''}`}
+                    {isGroup ? `${conversation.members?.length || 0} membres` : `@${other?.username || ''}`}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setInfoOpen(false)}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-white/10 hover:text-white sm:hidden"
+                  aria-label="Fermer les informations"
+                >
+                  <X size={17} />
+                </button>
               </div>
 
               <button
@@ -1341,7 +1075,7 @@ export default function ChatWindow({
                   setInfoOpen(false);
                   setSearchOpen(true);
                 }}
-                className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-white/5 px-3 py-2.5 text-xs font-bold text-slate-200 transition hover:bg-white/10 active:scale-[0.98] sm:hidden"
+                className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-white/5 px-3 py-2.5 text-xs font-bold text-slate-200 transition hover:bg-white/10 active:scale-[0.98]"
               >
                 <Search size={15} />
                 Rechercher dans la conversation
@@ -1351,7 +1085,7 @@ export default function ChatWindow({
                 <button
                   type="button"
                   onClick={openGroupProfileEditor}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-emerald-500/15 px-3 py-2.5 text-xs font-bold text-emerald-400 transition hover:bg-emerald-500/25 active:scale-[0.98]"
+                  className="mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-emerald-500/15 px-3 py-2.5 text-xs font-bold text-emerald-400 transition hover:bg-emerald-500/25 active:scale-[0.98]"
                 >
                   <Camera size={15} />
                   Modifier le profil du groupe
@@ -1359,30 +1093,23 @@ export default function ChatWindow({
               )}
             </div>
 
-            <div className="max-h-[45dvh] overflow-y-auto overscroll-contain p-4 sm:max-h-72">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
               {isGroup ? (
                 <>
                   <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Membres du groupe
                   </p>
-
                   <div className="space-y-1">
                     {conversation.members?.map(member => (
                       <div
                         key={member.membership_id || member.id || member.user_id}
-                        className="flex items-center gap-2.5 rounded-xl p-2 transition hover:bg-white/5"
+                        className="flex min-h-12 items-center gap-2.5 rounded-xl p-2 transition hover:bg-white/5"
                       >
                         <Avatar user={member.user || member} size="sm" />
-
                         <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-200">
-                          {member.display_name ||
-                           member.user?.display_name ||
-                           member.username ||
-                           'Utilisateur'}
+                          {member.display_name || member.user?.display_name || member.username || 'Utilisateur'}
                         </span>
-
-                        {(member.member_role === 'owner' ||
-                          member.member_role === 'admin') && (
+                        {(member.member_role === 'owner' || member.member_role === 'admin') && (
                           <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[9px] font-bold text-amber-400">
                             <Crown size={9} />
                             {member.member_role === 'owner' ? 'Owner' : 'Admin'}
@@ -1399,10 +1126,10 @@ export default function ChatWindow({
               )}
             </div>
 
-            <div className="border-t border-white/5 p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:pb-3">
+            <div className="shrink-0 border-t border-white/5 p-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] sm:pb-3">
               <button
                 onClick={() => setInfoOpen(false)}
-                className="w-full rounded-full bg-white/5 py-2.5 text-xs font-bold text-slate-300 transition hover:bg-white/10 active:scale-[0.98]"
+                className="min-h-10 w-full rounded-full bg-white/5 py-2.5 text-xs font-bold text-slate-300 transition hover:bg-white/10 active:scale-[0.98]"
                 type="button"
               >
                 Fermer
@@ -1412,64 +1139,50 @@ export default function ChatWindow({
         </>
       )}
 
-      {/* ==================================== */}
-      {/* GROUP PROFILE EDIT MODAL (DARK) */}
-      {/* ==================================== */}
-
+      {/* GROUP PROFILE EDIT MODAL */}
       {groupEditOpen && canManageGroup && (
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/75 p-2 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-5"
+          className="fixed inset-0 z-[150] flex items-end justify-center overflow-y-auto overscroll-contain bg-black/75 p-0 pb-0 backdrop-blur-sm sm:items-center sm:p-5"
           onMouseDown={event => {
             if (event.target === event.currentTarget && !savingGroupProfile) {
               setGroupEditOpen(false);
             }
           }}
         >
-          <div className="my-auto max-h-[calc(100dvh-16px)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[#202c33] text-slate-100 shadow-2xl sm:max-h-[calc(100dvh-40px)]">
-
-            <div className="flex items-center justify-between border-b border-white/5 px-5 py-4">
-              <div>
-                <h3 className="text-base font-bold text-white">
-                  Modifier le groupe
-                </h3>
-                <p className="mt-0.5 text-xs text-slate-400">
-                  Photo et nom du groupe
-                </p>
+          <div className="my-auto flex max-h-[94dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#202c33] text-slate-100 shadow-2xl sm:max-h-[calc(100dvh-40px)] sm:rounded-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-white/5 px-4 py-3.5 sm:px-5 sm:py-4">
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-white">Modifier le groupe</h3>
+                <p className="mt-0.5 text-xs text-slate-400">Photo et nom du groupe</p>
               </div>
-
               <button
                 type="button"
                 disabled={savingGroupProfile}
                 onClick={() => setGroupEditOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/5 text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400 disabled:opacity-50"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400 disabled:opacity-50"
                 aria-label="Fermer"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={saveGroupProfile} className="space-y-4 p-4 sm:space-y-5 sm:p-5">
-
+            <form onSubmit={saveGroupProfile} className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] sm:space-y-5 sm:p-5">
               <div className="flex flex-col items-center">
                 <div className="relative">
                   <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full border-4 border-[#111b21] bg-emerald-500/15 shadow-xl">
                     {displayedGroupAvatar ? (
-                      <img
-                        src={displayedGroupAvatar}
-                        alt="Photo du groupe"
-                        className="h-full w-full object-cover"
-                      />
+                      <img src={displayedGroupAvatar} alt="Photo du groupe" className="h-full w-full object-cover" />
                     ) : (
                       <Users size={40} className="text-emerald-400" />
                     )}
                   </div>
-
                   <button
                     type="button"
                     disabled={savingGroupProfile}
                     onClick={() => groupAvatarInputRef.current?.click()}
-                    className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#202c33] bg-emerald-500 text-white shadow-lg transition hover:scale-105 active:scale-95 disabled:opacity-50"
+                    className="absolute bottom-0 right-0 flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#202c33] bg-emerald-500 text-white shadow-lg transition hover:scale-105 active:scale-95 disabled:opacity-50"
                     title="Choisir une photo"
+                    aria-label="Choisir une photo"
                   >
                     <Camera size={16} />
                   </button>
@@ -1488,25 +1201,23 @@ export default function ChatWindow({
                     type="button"
                     disabled={savingGroupProfile}
                     onClick={() => groupAvatarInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-[11px] font-bold text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-[11px] font-bold text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
                   >
                     <ImagePlus size={14} />
                     Choisir une photo
                   </button>
-
                   {(groupAvatar || groupAvatarFile) && !removeGroupAvatar && (
                     <button
                       type="button"
                       disabled={savingGroupProfile}
                       onClick={clearGroupAvatar}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 px-3 py-1.5 text-[11px] font-bold text-rose-400 transition hover:bg-rose-500/25 disabled:opacity-50"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-rose-500/15 px-3 py-1.5 text-[11px] font-bold text-rose-400 transition hover:bg-rose-500/25 disabled:opacity-50"
                     >
                       <Trash2 size={14} />
                       Supprimer
                     </button>
                   )}
                 </div>
-
                 {groupAvatarFile && (
                   <p className="mt-2 max-w-full truncate text-[10px] font-semibold text-emerald-400">
                     {groupAvatarFile.name}
@@ -1515,13 +1226,9 @@ export default function ChatWindow({
               </div>
 
               <div>
-                <label
-                  htmlFor="group-profile-title"
-                  className="mb-2 block text-xs font-bold text-slate-300"
-                >
+                <label htmlFor="group-profile-title" className="mb-2 block text-xs font-bold text-slate-300">
                   Nom du groupe
                 </label>
-
                 <input
                   id="group-profile-title"
                   type="text"
@@ -1535,21 +1242,17 @@ export default function ChatWindow({
                   }}
                   placeholder="Nom du groupe"
                   disabled={savingGroupProfile}
-                  className="w-full rounded-xl border border-white/10 bg-[#111b21] px-4 py-3 text-sm font-medium text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-500 disabled:opacity-60"
+                  className="min-h-11 w-full rounded-xl border border-white/10 bg-[#111b21] px-4 py-3 text-sm font-medium text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-500 disabled:opacity-60"
                 />
-
-                <p className="mt-1 text-right text-[10px] text-slate-500">
-                  {groupTitleDraft.length}/100
-                </p>
+                <p className="mt-1 text-right text-[10px] text-slate-500">{groupTitleDraft.length}/100</p>
               </div>
 
               {groupProfileError && (
                 <div className="flex items-start gap-2 rounded-xl bg-rose-500/15 p-3 text-xs font-semibold text-rose-300 ring-1 ring-rose-500/30">
                   <X size={15} className="mt-0.5 shrink-0" />
-                  <span>{groupProfileError}</span>
+                  <span className="min-w-0 break-words">{groupProfileError}</span>
                 </div>
               )}
-
               {groupProfileSuccess && (
                 <div className="flex items-center gap-2 rounded-xl bg-emerald-500/15 p-3 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
                   <CheckCircle2 size={15} />
@@ -1566,7 +1269,6 @@ export default function ChatWindow({
                 >
                   Annuler
                 </button>
-
                 <button
                   type="submit"
                   disabled={savingGroupProfile || groupTitleDraft.trim().length < 2}
@@ -1590,41 +1292,32 @@ export default function ChatWindow({
         </div>
       )}
 
-      {/* ==================================== */}
-      {/* MESSAGES WALLPAPER DARK */}
-      {/* ==================================== */}
-
+      {/* MESSAGES WALLPAPER */}
       <div
         ref={listRef}
-        className="chat-wallpaper relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-2 py-3 sm:px-8 sm:py-6"
+        className="chat-wallpaper relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-2 py-3 [scrollbar-width:thin] sm:px-8 sm:py-6"
         style={{
           backgroundColor: '#0b141a',
-          backgroundImage:
-            'radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px)',
-          backgroundSize: '22px 22px'
+          backgroundImage: 'radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px)',
+          backgroundSize: '22px 22px',
+          WebkitOverflowScrolling: 'touch'
         }}
       >
         {loading ? (
           <div className="flex h-full items-center justify-center">
             <div className="flex flex-col items-center gap-3">
               <LoaderCircle className="animate-spin text-emerald-400" size={28} />
-              <p className="text-xs font-semibold text-slate-400">
-                Chargement des messages…
-              </p>
+              <p className="text-xs font-semibold text-slate-400">Chargement des messages…</p>
             </div>
           </div>
         ) : filteredMessages.length === 0 ? (
-          <div className="flex h-full min-h-64 flex-col items-center justify-center text-center animate-fade-in">
-            <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-[#202c33] text-emerald-400 shadow-xl">
-              <MessageCircle size={32} />
+          <div className="flex h-full min-h-64 flex-col items-center justify-center px-4 text-center animate-fade-in">
+            <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#202c33] text-emerald-400 shadow-xl sm:h-20 sm:w-20">
+              <MessageCircle size={30} />
             </span>
-
-            <h3 className="mt-5 font-display text-lg font-bold text-slate-200">
-              {searchTerm
-                ? 'Aucun message trouvé'
-                : 'La conversation commence ici'}
+            <h3 className="mt-5 font-display text-base font-bold text-slate-200 sm:text-lg">
+              {searchTerm ? 'Aucun message trouvé' : 'La conversation commence ici'}
             </h3>
-
             <p className="mt-1 max-w-xs text-xs leading-5 text-slate-400">
               {searchTerm
                 ? 'Essayez une autre recherche.'
@@ -1633,24 +1326,18 @@ export default function ChatWindow({
           </div>
         ) : (
           <div className="mx-auto flex w-full min-w-0 max-w-4xl flex-col gap-1.5">
-
             {filteredMessages.map(message => {
               const day = dayLabel(message.created_at);
               const showDay = day !== previousDay;
               previousDay = day;
 
               const senderId = String(
-                message.sender_id ??
-                message.senderId ??
-                message.user_id ??
-                ''
+                message.sender_id ?? message.senderId ?? message.user_id ?? ''
               );
-
               const isOwn = senderId === String(currentUserId);
 
               return (
                 <div key={message.id} className="contents min-w-0">
-
                   {showDay && (
                     <div className="my-3 flex justify-center">
                       <span className="max-w-[90%] rounded-lg bg-[#182229] px-3 py-1 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400 shadow">
@@ -1658,7 +1345,6 @@ export default function ChatWindow({
                       </span>
                     </div>
                   )}
-
                   <MessageBubble
                     message={message}
                     isOwn={isOwn}
@@ -1677,13 +1363,11 @@ export default function ChatWindow({
 
             {typingUsers.length > 0 && (
               <div className="flex items-center gap-2 self-start rounded-xl rounded-bl-none bg-[#202c33] px-3.5 py-2.5 text-xs font-semibold text-slate-300 shadow">
-
                 <span className="flex gap-1">
                   <i className="pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-400" />
                   <i className="pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-400 [animation-delay:150ms]" />
                   <i className="pulse-dot h-1.5 w-1.5 rounded-full bg-emerald-400 [animation-delay:300ms]" />
                 </span>
-
                 Écriture en cours
               </div>
             )}
@@ -1691,26 +1375,20 @@ export default function ChatWindow({
         )}
       </div>
 
-      {/* ==================================== */}
       {/* MESSAGE COMPOSER */}
-      {/* ==================================== */}
-
       <div className="relative z-20 w-full min-w-0 shrink-0">
-      <Composer
-        onSend={send}
-        onTyping={onTyping}
-        reply={reply}
-        onCancelReply={() => setReply(null)}
-        editing={editing}
-        onCancelEdit={() => setEditing(null)}
-        onSaveEdit={saveEdit}
-      />
+        <Composer
+          onSend={send}
+          onTyping={onTyping}
+          reply={reply}
+          onCancelReply={() => setReply(null)}
+          editing={editing}
+          onCancelEdit={() => setEditing(null)}
+          onSaveEdit={saveEdit}
+        />
       </div>
 
-      {/* ==================================== */}
       {/* GROUP CONFERENCE */}
-      {/* ==================================== */}
-
       {groupConference && (
         <GroupConference
           conversation={activeConversation}
