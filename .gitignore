@@ -1,0 +1,11 @@
+cd D:\novachat-interface
+
+@'
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+'@ | Set-Content .gitignore

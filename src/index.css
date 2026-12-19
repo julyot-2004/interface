@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { font-family: 'DM Sans', sans-serif; color: #172a33; background: #edf3f4; font-synthesis: none; text-rendering: optimizeLegibility; }
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; width: 100%; margin: 0; }
+body { min-width: 320px; min-height: 100vh; }
+button, input, textarea { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+::selection { background: #b8eee7; color: #073c3b; }
+* { scrollbar-width: thin; scrollbar-color: #cbd8da transparent; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-thumb { background: #cbd8da; border-radius: 20px; }
+
+@layer components {
+  .icon-button { @apply inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40; }
+  .primary-button { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-mint px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-700 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50; }
+  .field { @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10; }
+  .surface { @apply rounded-2xl border border-white/80 bg-white shadow-soft; }
+}
+
+.chat-wallpaper {
+  background-color: #f4f7f7;
+  background-image: radial-gradient(rgba(13,148,136,.08) .75px, transparent .75px);
+  background-size: 19px 19px;
+}
+.message-enter { animation: messageIn .18s ease-out; }
+@keyframes messageIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+.pulse-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+@keyframes pulseDot { 50% { opacity: .35; transform: scale(.86); } }
+
+@media (max-width: 767px) {
+  .mobile-safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+}
