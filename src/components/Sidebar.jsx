@@ -7,7 +7,7 @@ import {
   LogOut,
   Users,
   X,
-  ArrowLeft,
+  ArrowRight,
   Check,
   LoaderCircle,
   MessagesSquare,
@@ -18,7 +18,9 @@ import {
   Phone,
   CircleDot,
   Radio,
-  Bell
+  Bell,
+  Star,
+  SlidersHorizontal
 } from 'lucide-react';
 
 import Avatar from './Avatar';
@@ -59,7 +61,9 @@ function NewConversationModal({ onClose, onCreate, initialTab = 'direct' }) {
           params: { q: searchTerm }
         });
 
-        if (active) setResults(Array.isArray(data?.users) ? data.users : []);
+        if (active) {
+          setResults(Array.isArray(data?.users) ? data.users : []);
+        }
       } catch (err) {
         console.error('[USER SEARCH]', err);
         if (active) {
@@ -129,22 +133,24 @@ function NewConversationModal({ onClose, onCreate, initialTab = 'direct' }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-stretch justify-center overflow-y-auto bg-black/75 p-2 backdrop-blur-md animate-fade-in sm:items-center sm:p-4"
+      className="fixed inset-0 z-[80] flex items-end justify-center overflow-y-auto bg-black/75 p-0 backdrop-blur-md animate-fade-in sm:items-center sm:p-4"
       onMouseDown={event => {
         if (event.target === event.currentTarget && !busy) onClose();
       }}
     >
-      <div className="my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-lg min-w-0 flex-col overflow-hidden rounded-2xl bg-[#111b21] text-slate-100 shadow-2xl ring-1 ring-white/10 sm:max-h-[min(700px,calc(100dvh-2rem))] sm:rounded-3xl animate-scale-in">
+      <section className="flex max-h-[94dvh] min-h-[min(520px,75dvh)] w-full min-w-0 flex-col overflow-hidden rounded-t-[1.75rem] bg-[#111b21] text-slate-100 shadow-2xl ring-1 ring-white/10 sm:my-auto sm:max-h-[min(760px,calc(100dvh-2rem))] sm:min-h-[560px] sm:max-w-lg sm:rounded-3xl">
+        <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/20 sm:hidden" />
+
         {/* HEADER */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#202c33] px-4 py-3.5 sm:px-6 sm:py-5">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#202c33] px-4 py-3.5 sm:px-6 sm:py-5">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25">
               <Sparkles size={18} strokeWidth={2.5} />
             </span>
             <div className="min-w-0">
-              <p className="truncate font-display text-base font-extrabold tracking-tight text-white sm:text-lg">
+              <h2 className="truncate font-display text-base font-extrabold tracking-tight text-white sm:text-lg">
                 Nouvelle conversation
-              </p>
+              </h2>
               <p className="mt-0.5 text-[11px] text-slate-400 sm:text-xs">
                 Trouvez une personne ou créez un groupe.
               </p>
@@ -153,14 +159,14 @@ function NewConversationModal({ onClose, onCreate, initialTab = 'direct' }) {
           <button
             type="button"
             disabled={busy}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-white/10 hover:text-white active:scale-95 disabled:opacity-40"
             onClick={onClose}
-            title="Fermer"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-white/10 hover:text-white active:scale-95 disabled:opacity-40"
             aria-label="Fermer"
+            title="Fermer"
           >
             <X size={19} />
           </button>
-        </div>
+        </header>
 
         {/* TABS */}
         <div className="grid shrink-0 grid-cols-2 gap-1.5 bg-[#0b141a] p-2.5 sm:p-3">
@@ -171,16 +177,13 @@ function NewConversationModal({ onClose, onCreate, initialTab = 'direct' }) {
               setSelected([]);
               setError('');
             }}
-            className={`min-h-11 rounded-xl px-2 py-2.5 text-xs font-bold transition-all sm:rounded-2xl sm:text-sm ${
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-xs font-bold transition-all sm:rounded-2xl sm:text-sm ${
               tab === 'direct'
                 ? 'bg-[#202c33] text-emerald-400 shadow-md ring-1 ring-emerald-500/20'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <span className="inline-flex items-center justify-center gap-2">
-              <MessageCircle size={15} />
-              Message privé
-            </span>
+            <MessageCircle size={15} /> Message privé
           </button>
           <button
             type="button"
@@ -189,16 +192,13 @@ function NewConversationModal({ onClose, onCreate, initialTab = 'direct' }) {
               setSelected([]);
               setError('');
             }}
-            className={`min-h-11 rounded-xl px-2 py-2.5 text-xs font-bold transition-all sm:rounded-2xl sm:text-sm ${
+            className={`flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-xs font-bold transition-all sm:rounded-2xl sm:text-sm ${
               tab === 'group'
                 ? 'bg-[#202c33] text-emerald-400 shadow-md ring-1 ring-emerald-500/20'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <span className="inline-flex items-center justify-center gap-2">
-              <Users size={15} />
-              Créer un groupe
-            </span>
+            <Users size={15} /> Créer un groupe
           </button>
         </div>
 
@@ -212,7 +212,7 @@ function NewConversationModal({ onClose, onCreate, initialTab = 'direct' }) {
               Nom du groupe
             </label>
             <input
-              className="min-h-11 w-full rounded-xl border border-white/10 bg-[#202c33] px-4 py-3 text-sm font-medium text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 sm:rounded-2xl"
+              className="min-h-11 w-full rounded-xl border border-white/10 bg-[#202c33] px-4 py-3 text-base font-medium text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 sm:rounded-2xl sm:text-sm"
               placeholder="Ex. Équipe projet"
               maxLength={100}
               value={title}
@@ -226,10 +226,10 @@ function NewConversationModal({ onClose, onCreate, initialTab = 'direct' }) {
           <div className="relative">
             <Search
               size={17}
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
             />
             <input
-              className="min-h-11 w-full rounded-xl border border-white/10 bg-[#202c33] py-3 pl-11 pr-4 text-sm font-medium text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 sm:rounded-2xl"
+              className="min-h-11 w-full rounded-xl border border-white/10 bg-[#202c33] py-3 pl-11 pr-4 text-base font-medium text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 sm:rounded-2xl sm:text-sm"
               placeholder="Rechercher par nom ou @identifiant…"
               value={term}
               onChange={event => {
@@ -318,7 +318,7 @@ function NewConversationModal({ onClose, onCreate, initialTab = 'direct' }) {
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-all ${
                       chosen
                         ? 'border-emerald-500 bg-emerald-500 text-white shadow-md shadow-emerald-500/30'
-                        : 'border-slate-600 text-transparent group-hover:border-emerald-400'
+                        : 'border-slate-600 text-transparent'
                     }`}
                   >
                     <Check size={14} strokeWidth={3} />
@@ -354,15 +354,12 @@ function NewConversationModal({ onClose, onCreate, initialTab = 'direct' }) {
               {busy ? (
                 <LoaderCircle size={16} className="animate-spin" />
               ) : (
-                <ArrowLeft
-                  className="rotate-180 transition-transform group-hover:translate-x-0.5"
-                  size={16}
-                />
+                <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
               )}
             </button>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
@@ -548,116 +545,107 @@ export default function Sidebar({
     setQuickPanel(null);
   };
 
+  const openQuickPanel = panel => {
+    setQuickPanel(panel);
+    setShowNotifications(false);
+    setShowFilterMenu(false);
+    setShowMenu(false);
+  };
+
+  const showChats = () => {
+    setQuickPanel(null);
+    setFilter('all');
+    setQuery('');
+    setShowNotifications(false);
+    setShowFilterMenu(false);
+  };
+
   return (
     <>
       <aside
-        className={`${mobileHidden ? 'hidden md:flex' : 'flex'} relative h-full min-h-0 w-full min-w-0 max-w-full shrink-0 overflow-hidden bg-[#111b21] text-slate-100 md:w-[380px] lg:w-[420px]`}
+        className={`${mobileHidden ? 'hidden md:flex' : 'flex'} relative h-full min-h-0 w-full min-w-0 max-w-full shrink-0 overflow-hidden bg-[#0b141a] text-slate-100 md:w-[380px] lg:w-[420px]`}
       >
-        {/* LEFT ICON RAIL */}
-        <nav className="hidden h-full w-16 shrink-0 flex-col items-center justify-between border-r border-white/5 bg-[#0b141a] py-4 lg:flex">
+        {/* DESKTOP ICON RAIL */}
+        <nav className="hidden h-full w-[68px] shrink-0 flex-col items-center justify-between border-r border-white/5 bg-[#0b141a] py-4 lg:flex">
           <div className="flex flex-col items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                setFilter('all');
-                setQuery('');
-                setQuickPanel(null);
-                setShowNotifications(false);
-              }}
-              className={`relative flex h-10 w-10 items-center justify-center rounded-xl transition ${
+              onClick={showChats}
+              className={`relative flex h-11 w-11 items-center justify-center rounded-2xl transition ${
                 !quickPanel && filter === 'all'
                   ? 'bg-emerald-500/15 text-emerald-400'
-                  : 'text-slate-500 hover:bg-white/5 hover:text-slate-300'
+                  : 'text-slate-500 hover:bg-white/5 hover:text-slate-200'
               }`}
               title="Discussions"
               aria-label="Discussions"
             >
-              <MessagesSquare size={19} />
+              <MessagesSquare size={20} />
               {counts.unread > 0 && (
                 <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-extrabold text-white ring-2 ring-[#0b141a]">
                   {counts.unread > 99 ? '99+' : counts.unread}
                 </span>
               )}
             </button>
-
             <button
               type="button"
-              onClick={() => {
-                setQuickPanel('calls');
-                setShowNotifications(false);
-                setShowFilterMenu(false);
-              }}
-              className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
+              onClick={() => openQuickPanel('calls')}
+              className={`flex h-11 w-11 items-center justify-center rounded-2xl transition ${
                 quickPanel === 'calls'
                   ? 'bg-emerald-500/15 text-emerald-400'
-                  : 'text-slate-500 hover:bg-white/5 hover:text-slate-300'
+                  : 'text-slate-500 hover:bg-white/5 hover:text-slate-200'
               }`}
               title="Appels"
               aria-label="Appels"
             >
-              <Phone size={18} />
+              <Phone size={19} />
             </button>
-
             <button
               type="button"
-              onClick={() => {
-                setQuickPanel('status');
-                setShowNotifications(false);
-                setShowFilterMenu(false);
-              }}
-              className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
+              onClick={() => openQuickPanel('status')}
+              className={`flex h-11 w-11 items-center justify-center rounded-2xl transition ${
                 quickPanel === 'status'
                   ? 'bg-emerald-500/15 text-emerald-400'
-                  : 'text-slate-500 hover:bg-white/5 hover:text-slate-300'
+                  : 'text-slate-500 hover:bg-white/5 hover:text-slate-200'
               }`}
               title="Statuts"
               aria-label="Statuts"
             >
-              <CircleDot size={18} />
+              <CircleDot size={19} />
             </button>
-
             <button
               type="button"
               onClick={() => {
-                setQuickPanel(null);
                 setFilter('groups');
                 setQuery('');
-                setShowNotifications(false);
+                setQuickPanel(null);
               }}
-              className={`relative flex h-10 w-10 items-center justify-center rounded-xl transition ${
+              className={`relative flex h-11 w-11 items-center justify-center rounded-2xl transition ${
                 filter === 'groups' && !quickPanel
                   ? 'bg-emerald-500/15 text-emerald-400'
-                  : 'text-slate-500 hover:bg-white/5 hover:text-slate-300'
+                  : 'text-slate-500 hover:bg-white/5 hover:text-slate-200'
               }`}
-              title="Groupes et canaux"
-              aria-label="Groupes et canaux"
+              title="Groupes"
+              aria-label="Groupes"
             >
-              <Radio size={18} />
+              <Radio size={19} />
               {counts.groups > 0 && (
                 <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-emerald-400" />
               )}
             </button>
-
             <button
               type="button"
               onClick={() => openNewConversation('group')}
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-white/5 hover:text-slate-300"
-              title="Créer une communauté ou un groupe"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl text-slate-500 transition hover:bg-white/5 hover:text-slate-200"
+              title="Créer un groupe"
               aria-label="Créer un groupe"
             >
-              <Users size={18} />
+              <Users size={19} />
             </button>
-
             <div className="my-2 h-px w-8 bg-white/10" />
-
             <button
               type="button"
-              onClick={() => {
-                setQuickPanel('assistant');
-                setShowNotifications(false);
-                setShowFilterMenu(false);
-              }}
-              className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
+              onClick={() => openQuickPanel('assistant')}
+              className={`flex h-11 w-11 items-center justify-center rounded-2xl transition ${
                 quickPanel === 'assistant'
                   ? 'bg-violet-500/15 text-violet-400'
                   : 'text-violet-400 hover:bg-violet-500/15'
@@ -665,7 +653,7 @@ export default function Sidebar({
               title="Nova AI"
               aria-label="Nova AI"
             >
-              <Sparkles size={18} />
+              <Sparkles size={19} />
             </button>
           </div>
 
@@ -673,20 +661,20 @@ export default function Sidebar({
             <button
               type="button"
               onClick={() => setShowProfile(true)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-white/5 hover:text-slate-300"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl text-slate-500 transition hover:bg-white/5 hover:text-slate-200"
               title="Mon profil"
               aria-label="Mon profil"
             >
-              <Camera size={18} />
+              <Camera size={19} />
             </button>
             <button
               type="button"
               onClick={onLogout}
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-400"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-400"
               title="Déconnexion"
               aria-label="Déconnexion"
             >
-              <LogOut size={18} />
+              <LogOut size={19} />
             </button>
             <div className="mt-2">
               <Avatar user={user} size="sm" online />
@@ -695,12 +683,22 @@ export default function Sidebar({
         </nav>
 
         {/* MAIN COLUMN */}
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[#111b21]">
           {/* HEADER */}
-          <header className="relative z-20 flex shrink-0 items-center justify-between gap-2 px-3 pb-3 pt-[max(env(safe-area-inset-top),0.75rem)] sm:px-5 sm:pt-5">
-            <h1 className="min-w-0 truncate font-display text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-              SocialMG
-            </h1>
+          <header className="relative z-30 flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.04] px-3 pb-3 pt-[max(env(safe-area-inset-top),0.75rem)] sm:px-5 sm:pt-5 lg:border-0">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/20 sm:h-10 sm:w-10 sm:rounded-2xl">
+                <MessageCircle size={20} strokeWidth={2.5} />
+              </span>
+              <div className="min-w-0">
+                <h1 className="truncate font-display text-lg font-extrabold tracking-tight text-white sm:text-2xl">
+                  SocialMG
+                </h1>
+                <p className="hidden text-[10px] font-medium text-slate-500 sm:block">
+                  Vos conversations, au même endroit
+                </p>
+              </div>
+            </div>
 
             <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
               {/* NOTIFICATIONS */}
@@ -729,74 +727,63 @@ export default function Sidebar({
 
                 {showNotifications && (
                   <>
-                    <div
-                      className="fixed inset-0 z-20"
+                    <button
+                      type="button"
+                      aria-label="Fermer les notifications"
+                      className="fixed inset-0 z-20 cursor-default"
                       onClick={() => setShowNotifications(false)}
                     />
                     <div className="absolute right-0 top-12 z-30 w-[min(340px,calc(100vw-1rem))] overflow-hidden rounded-2xl border border-white/10 bg-[#202c33] shadow-2xl animate-scale-in">
                       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
                         <div>
                           <p className="text-sm font-extrabold text-white">Notifications</p>
-                          <p className="mt-0.5 text-[11px] text-slate-400">
-                            Conversations non lues
-                          </p>
+                          <p className="mt-0.5 text-[11px] text-slate-400">Conversations non lues</p>
                         </div>
                         <span className="rounded-full bg-emerald-500/15 px-2 py-1 text-[10px] font-bold text-emerald-400">
                           {counts.unread}
                         </span>
                       </div>
-
                       <div className="max-h-[min(20rem,55dvh)] overflow-y-auto overscroll-contain p-2">
                         {unreadConversations.length === 0 ? (
                           <div className="px-4 py-8 text-center">
                             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-slate-500">
                               <Bell size={21} />
                             </span>
-                            <p className="mt-3 text-xs font-semibold text-slate-300">
-                              Aucune notification non lue
-                            </p>
+                            <p className="mt-3 text-xs font-semibold text-slate-300">Aucune notification non lue</p>
                             <p className="mt-1 text-[11px] text-slate-500">Vous êtes à jour.</p>
                           </div>
                         ) : (
-                          unreadConversations.map(conversation => {
-                            const other = conversation.otherUser;
-                            return (
-                              <button
-                                type="button"
-                                key={conversation.id}
-                                onClick={() => openConversation(conversation)}
-                                className="flex min-h-14 w-full min-w-0 items-center gap-3 rounded-xl p-3 text-left transition hover:bg-white/5"
-                              >
-                                <Avatar
-                                  user={
-                                    conversation.type === 'group'
-                                      ? {
-                                          display_name: conversation.displayName,
-                                          avatar_url: conversation.avatar_url
-                                        }
-                                      : other
-                                  }
-                                  size="md"
-                                />
-                                <span className="min-w-0 flex-1">
-                                  <span className="block truncate text-xs font-bold text-white">
-                                    {conversation.displayName}
-                                  </span>
-                                  <span className="mt-1 block truncate text-[11px] text-slate-400">
-                                    {conversation.last_message || 'Nouveau message'}
-                                  </span>
+                          unreadConversations.map(conversation => (
+                            <button
+                              type="button"
+                              key={conversation.id}
+                              onClick={() => openConversation(conversation)}
+                              className="flex min-h-14 w-full min-w-0 items-center gap-3 rounded-xl p-3 text-left transition hover:bg-white/5"
+                            >
+                              <Avatar
+                                user={
+                                  conversation.type === 'group'
+                                    ? {
+                                        display_name: conversation.displayName,
+                                        avatar_url: conversation.avatar_url
+                                      }
+                                    : conversation.otherUser
+                                }
+                                size="md"
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-xs font-bold text-white">{conversation.displayName}</span>
+                                <span className="mt-1 block truncate text-[11px] text-slate-400">
+                                  {conversation.last_message || 'Nouveau message'}
                                 </span>
-                                <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[10px] font-extrabold text-white">
-                                  {conversation.unread_count > 99
-                                    ? '99+'
-                                    : conversation.unread_count}
-                                </span>
-                              </button>
-                            );
-                          })
+                              </span>
+                              <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[10px] font-extrabold text-white">
+                                {conversation.unread_count > 99 ? '99+' : conversation.unread_count}
+                              </span>
+                            </button>
+                          ))
                         )}
                       </div>
-
                       {unreadConversations.length > 0 && (
                         <button
                           type="button"
@@ -830,15 +817,17 @@ export default function Sidebar({
                 >
                   <MoreHorizontal size={21} />
                 </button>
-
                 {showMenu && (
                   <>
-                    <div className="fixed inset-0 z-10" onClick={() => setShowMenu(false)} />
+                    <button
+                      type="button"
+                      aria-label="Fermer le menu"
+                      className="fixed inset-0 z-10 cursor-default"
+                      onClick={() => setShowMenu(false)}
+                    />
                     <div className="absolute right-0 top-12 z-20 w-[min(14rem,calc(100vw-1rem))] overflow-hidden rounded-2xl border border-white/10 bg-[#202c33] p-1.5 shadow-2xl animate-scale-in origin-top-right">
                       <div className="rounded-xl bg-white/5 px-3 py-2.5">
-                        <p className="truncate text-sm font-extrabold text-white">
-                          {user?.display_name}
-                        </p>
+                        <p className="truncate text-sm font-extrabold text-white">{user?.display_name}</p>
                         <p className="truncate text-xs text-slate-400">@{user?.username}</p>
                       </div>
                       <button
@@ -849,10 +838,7 @@ export default function Sidebar({
                         }}
                         className="mt-1 flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-200 transition hover:bg-white/5"
                       >
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
-                          <Camera size={15} />
-                        </span>
-                        Modifier mon profil
+                        <Camera size={16} className="text-emerald-400" /> Modifier mon profil
                       </button>
                       <button
                         type="button"
@@ -862,10 +848,7 @@ export default function Sidebar({
                         }}
                         className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-200 transition hover:bg-white/5"
                       >
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
-                          <MessageCircle size={15} />
-                        </span>
-                        Nouvelle discussion
+                        <MessageCircle size={16} className="text-sky-400" /> Nouvelle discussion
                       </button>
                       <button
                         type="button"
@@ -875,20 +858,14 @@ export default function Sidebar({
                         }}
                         className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-slate-200 transition hover:bg-white/5"
                       >
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-500/15 text-violet-400">
-                          <Users size={15} />
-                        </span>
-                        Créer un groupe
+                        <Users size={16} className="text-violet-400" /> Créer un groupe
                       </button>
                       <button
                         type="button"
                         onClick={onLogout}
                         className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-rose-400 transition hover:bg-rose-500/10"
                       >
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-500/15 text-rose-400">
-                          <LogOut size={15} />
-                        </span>
-                        Déconnexion
+                        <LogOut size={16} /> Déconnexion
                       </button>
                     </div>
                   </>
@@ -910,11 +887,8 @@ export default function Sidebar({
 
           {/* SEARCH */}
           <div className="shrink-0 px-3 pb-3 sm:px-5">
-            <div className="group flex min-h-10 items-center gap-2.5 rounded-full bg-[#202c33] px-3.5 py-2.5 transition focus-within:ring-2 focus-within:ring-emerald-500/30 sm:px-4">
-              <Search
-                size={17}
-                className="shrink-0 text-slate-500 transition group-focus-within:text-emerald-400"
-              />
+            <div className="group flex min-h-11 items-center gap-2.5 rounded-full bg-[#202c33] px-3.5 py-2.5 transition focus-within:ring-2 focus-within:ring-emerald-500/30 sm:px-4">
+              <Search size={17} className="shrink-0 text-slate-500 transition group-focus-within:text-emerald-400" />
               <input
                 value={query}
                 onChange={event => {
@@ -922,7 +896,7 @@ export default function Sidebar({
                   setQuickPanel(null);
                 }}
                 placeholder="Rechercher une discussion"
-                className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-white outline-none placeholder:text-slate-500 sm:text-sm"
+                className="min-w-0 flex-1 bg-transparent text-base font-medium text-white outline-none placeholder:text-slate-500 sm:text-sm"
                 aria-label="Rechercher une discussion"
               />
               {query && (
@@ -953,7 +927,7 @@ export default function Sidebar({
                   key={item.id}
                   type="button"
                   onClick={() => applyFilter(item.id)}
-                  className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold transition-all sm:px-3.5 sm:text-xs ${
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all ${
                     active
                       ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
                       : 'bg-[#202c33] text-slate-300 hover:bg-[#2a3942]'
@@ -961,11 +935,7 @@ export default function Sidebar({
                 >
                   {item.label}
                   {item.count !== null && item.count > 0 && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold ${
-                        active ? 'bg-emerald-500 text-white' : 'bg-white/10 text-slate-300'
-                      }`}
-                    >
+                    <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-extrabold ${active ? 'bg-emerald-500 text-white' : 'bg-white/10 text-slate-300'}`}>
                       {item.count > 99 ? '99+' : item.count}
                     </span>
                   )}
@@ -981,7 +951,7 @@ export default function Sidebar({
                   setShowFilterMenu(value => !value);
                   setShowNotifications(false);
                 }}
-                className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition ${
                   showFilterMenu
                     ? 'bg-emerald-500/20 text-emerald-400'
                     : 'bg-[#202c33] text-slate-400 hover:bg-[#2a3942] hover:text-white'
@@ -989,22 +959,24 @@ export default function Sidebar({
                 title="Ajouter un filtre"
                 aria-label="Ajouter un filtre"
               >
-                <Plus size={14} />
+                <SlidersHorizontal size={15} />
               </button>
               {showFilterMenu && (
                 <>
-                  <div
-                    className="fixed inset-0 z-20"
+                  <button
+                    type="button"
+                    aria-label="Fermer les filtres"
+                    className="fixed inset-0 z-20 cursor-default"
                     onClick={() => setShowFilterMenu(false)}
                   />
-                  <div className="absolute right-0 top-9 z-30 w-48 overflow-hidden rounded-2xl border border-white/10 bg-[#202c33] p-1.5 shadow-2xl animate-scale-in">
+                  <div className="absolute right-0 top-10 z-30 w-48 overflow-hidden rounded-2xl border border-white/10 bg-[#202c33] p-1.5 shadow-2xl animate-scale-in">
                     <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       Filtrer les discussions
                     </p>
                     {[
                       { id: 'all', label: 'Toutes', icon: MessagesSquare },
                       { id: 'unread', label: 'Non lues', icon: Bell },
-                      { id: 'favorites', label: 'Favoris', icon: CircleDot },
+                      { id: 'favorites', label: 'Favoris', icon: Star },
                       { id: 'groups', label: 'Groupes', icon: Users }
                     ].map(item => {
                       const Icon = item.icon;
@@ -1019,8 +991,7 @@ export default function Sidebar({
                               : 'text-slate-300 hover:bg-white/5'
                           }`}
                         >
-                          <Icon size={15} />
-                          {item.label}
+                          <Icon size={15} /> {item.label}
                           {filter === item.id && <Check size={14} className="ml-auto" />}
                         </button>
                       );
@@ -1031,276 +1002,328 @@ export default function Sidebar({
             </div>
           </div>
 
-          {/* QUICK PANELS */}
-          {quickPanel && (
-            <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:px-4 animate-fade-in">
-              <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-[#202c33] px-3 py-3 sm:px-4 sm:py-4">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-                    {quickPanel === 'calls' && <Phone size={19} />}
-                    {quickPanel === 'status' && <CircleDot size={19} />}
-                    {quickPanel === 'assistant' && <Sparkles size={19} />}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-extrabold text-white">
-                      {quickPanel === 'calls' && 'Appels'}
-                      {quickPanel === 'status' && 'Statuts'}
-                      {quickPanel === 'assistant' && 'Nova AI'}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
-                      {quickPanel === 'calls' && 'Choisissez une discussion pour appeler.'}
-                      {quickPanel === 'status' && 'Informations de votre profil.'}
-                      {quickPanel === 'assistant' && 'Assistant intelligent'}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setQuickPanel(null)}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white"
-                  title="Fermer"
-                  aria-label="Fermer le panneau"
-                >
-                  <X size={17} />
-                </button>
-              </div>
-
-              {/* CALLS PANEL */}
-              {quickPanel === 'calls' && (
-                <>
-                  <p className="mb-3 px-1 text-xs font-semibold text-slate-400">
-                    Conversations privées
-                  </p>
-                  {directConversations.length === 0 ? (
-                    <div className="py-12 text-center">
-                      <Phone size={28} className="mx-auto text-slate-600" />
-                      <p className="mt-3 text-sm font-bold text-slate-300">
-                        Aucune discussion disponible
+          {/* CONTENT AREA */}
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+            {/* QUICK PANELS */}
+            {quickPanel && (
+              <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-3 pb-4 sm:px-4">
+                <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-[#202c33] px-3 py-3 sm:px-4 sm:py-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
+                      {quickPanel === 'calls' && <Phone size={19} />}
+                      {quickPanel === 'status' && <CircleDot size={19} />}
+                      {quickPanel === 'assistant' && <Sparkles size={19} />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-extrabold text-white">
+                        {quickPanel === 'calls' && 'Appels'}
+                        {quickPanel === 'status' && 'Statuts'}
+                        {quickPanel === 'assistant' && 'Nova AI'}
                       </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Commencez une conversation pour contacter quelqu'un.
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        {quickPanel === 'calls' && 'Choisissez une discussion pour appeler.'}
+                        {quickPanel === 'status' && 'Informations de votre profil.'}
+                        {quickPanel === 'assistant' && 'Assistant intelligent'}
                       </p>
                     </div>
-                  ) : (
-                    directConversations.map(conversation => (
-                      <button
-                        type="button"
-                        key={conversation.id}
-                        onClick={() => openConversation(conversation)}
-                        className="mb-1 flex min-h-16 w-full min-w-0 items-center gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-[#202c33]"
-                      >
-                        <Avatar user={conversation.otherUser} size="lg" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-bold text-white">
-                            {conversation.displayName}
-                          </span>
-                          <span className="mt-1 block truncate text-xs text-slate-400">
-                            Ouvrir la discussion
-                          </span>
-                        </span>
-                        <Phone size={17} className="shrink-0 text-emerald-400" />
-                      </button>
-                    ))
-                  )}
-                  <p className="mt-4 rounded-xl bg-white/[0.03] px-3 py-3 text-[11px] leading-5 text-slate-500">
-                    Ouvrez une discussion, puis utilisez les boutons d'appel audio ou vidéo disponibles dans la fenêtre de chat.
-                  </p>
-                </>
-              )}
-
-              {/* STATUS PANEL */}
-              {quickPanel === 'status' && (
-                <div className="rounded-2xl border border-white/5 bg-[#202c33] p-4 text-center sm:p-5">
-                  <Avatar user={user} size="xl" online />
-                  <p className="mt-3 text-sm font-extrabold text-white">
-                    {user?.display_name}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-400">@{user?.username}</p>
-                  <p className="mt-4 text-xs leading-5 text-slate-400">
-                    La gestion et la publication des statuts nécessitent un module dédié. Vous pouvez déjà modifier votre profil et votre photo.
-                  </p>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      setQuickPanel(null);
-                      setShowProfile(true);
-                    }}
-                    className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-400"
+                    onClick={() => setQuickPanel(null)}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-white"
+                    title="Fermer"
+                    aria-label="Fermer le panneau"
                   >
-                    <Camera size={15} />
-                    Modifier mon profil
+                    <X size={17} />
                   </button>
                 </div>
-              )}
 
-              {/* AI PANEL */}
-              {quickPanel === 'assistant' && (
-                <div className="rounded-2xl border border-violet-500/15 bg-gradient-to-br from-violet-500/10 to-[#202c33] p-4 text-center sm:p-5">
-                  <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-400">
-                    <Sparkles size={25} />
-                  </span>
-                  <p className="mt-4 text-sm font-extrabold text-white">Nova AI</p>
-                  {assistantConversation ? (
-                    <>
-                      <p className="mt-2 text-xs leading-5 text-slate-400">
-                        Une conversation avec un assistant IA est disponible.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => openConversation(assistantConversation)}
-                        className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-violet-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-violet-400"
-                      >
-                        Ouvrir Nova AI
-                        <ChevronRight size={15} />
-                      </button>
-                    </>
-                  ) : (
-                    <p className="mt-2 text-xs leading-5 text-slate-400">
-                      Aucune conversation IA n'est enregistrée dans cette liste. Le bouton est prêt à ouvrir une conversation dès que le module Nova AI sera relié à cette Sidebar.
+                {/* CALLS PANEL */}
+                {quickPanel === 'calls' && (
+                  <>
+                    <p className="mb-3 px-1 text-xs font-semibold text-slate-400">Conversations privées</p>
+                    {directConversations.length === 0 ? (
+                      <div className="py-12 text-center">
+                        <Phone size={28} className="mx-auto text-slate-600" />
+                        <p className="mt-3 text-sm font-bold text-slate-300">Aucune discussion disponible</p>
+                        <p className="mt-1 text-xs text-slate-500">Commencez une conversation pour contacter quelqu'un.</p>
+                      </div>
+                    ) : (
+                      directConversations.map(conversation => (
+                        <button
+                          type="button"
+                          key={conversation.id}
+                          onClick={() => openConversation(conversation)}
+                          className="mb-1 flex min-h-16 w-full min-w-0 items-center gap-3 rounded-2xl px-3 py-3 text-left transition hover:bg-[#202c33]"
+                        >
+                          <Avatar user={conversation.otherUser} size="lg" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-bold text-white">{conversation.displayName}</span>
+                            <span className="mt-1 block truncate text-xs text-slate-400">Ouvrir la discussion</span>
+                          </span>
+                          <Phone size={17} className="shrink-0 text-emerald-400" />
+                        </button>
+                      ))
+                    )}
+                    <p className="mt-4 rounded-xl bg-white/[0.03] px-3 py-3 text-[11px] leading-5 text-slate-500">
+                      Ouvrez une discussion, puis utilisez les boutons d'appel audio ou vidéo disponibles dans la fenêtre de chat.
                     </p>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+                  </>
+                )}
 
-          {/* CONVERSATION LIST */}
-          {!quickPanel && (
-            <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
-              {filtered.length === 0 && (
-                <div className="px-4 py-10 text-center sm:px-5 sm:py-14">
-                  <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#202c33] text-slate-500 sm:h-16 sm:w-16 sm:rounded-3xl">
-                    <MessagesSquare size={26} />
-                  </span>
-                  <p className="mt-4 text-sm font-bold text-slate-300">
-                    {query
-                      ? 'Aucun résultat'
-                      : filter === 'unread'
-                        ? 'Aucune discussion non lue'
-                        : filter === 'favorites'
-                          ? 'Aucun favori'
-                          : filter === 'groups'
-                            ? 'Aucun groupe'
-                            : 'Aucune conversation'}
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">
-                    {query
-                      ? 'Essayez un autre mot-clé.'
-                      : filter === 'favorites'
-                        ? 'Ajoutez des discussions à vos favoris avec le bouton à droite de chaque conversation.'
-                        : 'Lancez une nouvelle discussion pour commencer.'}
-                  </p>
-                  {filter === 'all' && !query && (
+                {/* STATUS PANEL */}
+                {quickPanel === 'status' && (
+                  <div className="rounded-2xl border border-white/5 bg-[#202c33] p-4 text-center sm:p-5">
+                    <Avatar user={user} size="xl" online />
+                    <p className="mt-3 text-sm font-extrabold text-white">{user?.display_name}</p>
+                    <p className="mt-1 text-xs text-slate-400">@{user?.username}</p>
+                    <p className="mt-4 text-xs leading-5 text-slate-400">
+                      La gestion et la publication des statuts nécessitent un module dédié. Vous pouvez déjà modifier votre profil et votre photo.
+                    </p>
                     <button
                       type="button"
-                      onClick={() => openNewConversation('direct')}
-                      className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 active:scale-95"
+                      onClick={() => {
+                        setQuickPanel(null);
+                        setShowProfile(true);
+                      }}
+                      className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-400"
                     >
-                      <UserPlus size={14} />
-                      Démarrer une conversation
-                    </button>
-                  )}
-                  {filter === 'favorites' && (
-                    <button
-                      type="button"
-                      onClick={() => applyFilter('all')}
-                      className="mt-4 min-h-10 rounded-full bg-[#202c33] px-4 py-2 text-xs font-bold text-slate-300 transition hover:bg-[#2a3942]"
-                    >
-                      Voir toutes les discussions
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {filtered.map(conversation => {
-                const other = conversation.otherUser;
-                const online = other ? Boolean(presence?.[other.id]) : false;
-                const active = activeId === conversation.id;
-                const favorite = favoriteIds.has(conversation.id);
-
-                return (
-                  <div
-                    key={conversation.id}
-                    className={`group relative flex min-w-0 items-center gap-1.5 px-2.5 py-2 transition-colors sm:gap-2 sm:px-3 ${
-                      active ? 'bg-[#2a3942]' : 'hover:bg-[#202c33]'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => openConversation(conversation)}
-                      className="flex min-h-[58px] min-w-0 flex-1 items-center gap-2.5 py-1 text-left sm:gap-3"
-                    >
-                      <Avatar
-                        user={
-                          conversation.type === 'group'
-                            ? {
-                                display_name: conversation.displayName,
-                                avatar_url: conversation.avatar_url
-                              }
-                            : other
-                        }
-                        size="lg"
-                        online={online}
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex min-w-0 items-center justify-between gap-2">
-                          <span className="truncate text-sm font-bold text-white sm:text-[15px]">
-                            {conversation.displayName}
-                          </span>
-                          <span
-                            className={`shrink-0 text-[10px] font-medium sm:text-[11px] ${
-                              conversation.unread_count > 0
-                                ? 'text-emerald-400'
-                                : 'text-slate-500'
-                            }`}
-                          >
-                            {formatTime(conversation.last_message_at)}
-                          </span>
-                        </span>
-                        <span className="mt-0.5 flex min-w-0 items-center justify-between gap-2">
-                          <span className="truncate text-xs text-slate-400 sm:text-[13px]">
-                            {conversation.last_sender_id === user?.id ? 'Vous : ' : ''}
-                            {conversation.last_message ||
-                              (conversation.type === 'group'
-                                ? `${conversation.members?.length || 0} membres`
-                                : other?.about || 'Démarrer la discussion')}
-                          </span>
-                          {conversation.unread_count > 0 && (
-                            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[10px] font-extrabold text-white shadow-md shadow-emerald-500/30">
-                              {conversation.unread_count > 99
-                                ? '99+'
-                                : conversation.unread_count}
-                            </span>
-                          )}
-                        </span>
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleFavorite(conversation.id)}
-                      aria-label={
-                        favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'
-                      }
-                      title={
-                        favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'
-                      }
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
-                        favorite
-                          ? 'bg-emerald-500/15 text-emerald-400'
-                          : 'text-slate-600 hover:bg-white/5 hover:text-emerald-400 md:opacity-0 md:group-hover:opacity-100'
-                      }`}
-                    >
-                      <CircleDot
-                        size={17}
-                        fill={favorite ? 'currentColor' : 'none'}
-                      />
+                      <Camera size={15} /> Modifier mon profil
                     </button>
                   </div>
-                );
-              })}
-            </div>
-          )}
+                )}
+
+                {/* AI PANEL */}
+                {quickPanel === 'assistant' && (
+                  <div className="rounded-2xl border border-violet-500/15 bg-gradient-to-br from-violet-500/10 to-[#202c33] p-4 text-center sm:p-5">
+                    <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-400">
+                      <Sparkles size={25} />
+                    </span>
+                    <p className="mt-4 text-sm font-extrabold text-white">Nova AI</p>
+                    {assistantConversation ? (
+                      <>
+                        <p className="mt-2 text-xs leading-5 text-slate-400">
+                          Une conversation avec un assistant IA est disponible.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => openConversation(assistantConversation)}
+                          className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-xl bg-violet-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-violet-400"
+                        >
+                          Ouvrir Nova AI <ChevronRight size={15} />
+                        </button>
+                      </>
+                    ) : (
+                      <p className="mt-2 text-xs leading-5 text-slate-400">
+                        Aucune conversation IA n'est enregistrée dans cette liste. Le bouton est prêt à ouvrir une conversation dès que le module Nova AI sera relié à cette Sidebar.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* CONVERSATION LIST */}
+            {!quickPanel && (
+              <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pb-2">
+                {filtered.length === 0 && (
+                  <div className="px-4 py-10 text-center sm:px-5 sm:py-14">
+                    <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#202c33] text-slate-500 sm:h-16 sm:w-16 sm:rounded-3xl">
+                      <MessagesSquare size={26} />
+                    </span>
+                    <p className="mt-4 text-sm font-bold text-slate-300">
+                      {query
+                        ? 'Aucun résultat'
+                        : filter === 'unread'
+                          ? 'Aucune discussion non lue'
+                          : filter === 'favorites'
+                            ? 'Aucun favori'
+                            : filter === 'groups'
+                              ? 'Aucun groupe'
+                              : 'Aucune conversation'}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      {query
+                        ? 'Essayez un autre mot-clé.'
+                        : filter === 'favorites'
+                          ? 'Ajoutez des discussions à vos favoris avec le bouton à droite de chaque conversation.'
+                          : 'Lancez une nouvelle discussion pour commencer.'}
+                    </p>
+                    {filter === 'all' && !query && (
+                      <button
+                        type="button"
+                        onClick={() => openNewConversation('direct')}
+                        className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 active:scale-95"
+                      >
+                        <UserPlus size={14} /> Démarrer une conversation
+                      </button>
+                    )}
+                    {filter === 'favorites' && (
+                      <button
+                        type="button"
+                        onClick={() => applyFilter('all')}
+                        className="mt-4 min-h-10 rounded-full bg-[#202c33] px-4 py-2 text-xs font-bold text-slate-300 transition hover:bg-[#2a3942]"
+                      >
+                        Voir toutes les discussions
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {filtered.map(conversation => {
+                  const other = conversation.otherUser;
+                  const online = other ? Boolean(presence?.[other.id]) : false;
+                  const active = activeId === conversation.id;
+                  const favorite = favoriteIds.has(conversation.id);
+
+                  return (
+                    <div
+                      key={conversation.id}
+                      className={`group relative flex min-w-0 items-center gap-1.5 border-b border-white/[0.035] px-2.5 py-1.5 transition-colors sm:gap-2 sm:px-3 ${
+                        active ? 'bg-[#2a3942]' : 'hover:bg-[#202c33]'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => openConversation(conversation)}
+                        className="flex min-h-[66px] min-w-0 flex-1 items-center gap-3 py-1 text-left sm:min-h-[72px] sm:gap-3.5"
+                      >
+                        <span className="relative shrink-0">
+                          <Avatar
+                            user={
+                              conversation.type === 'group'
+                                ? {
+                                    display_name: conversation.displayName,
+                                    avatar_url: conversation.avatar_url
+                                  }
+                                : other
+                            }
+                            size="lg"
+                            online={online}
+                          />
+                        </span>
+
+                        <span className="min-w-0 flex-1">
+                          <span className="flex min-w-0 items-center justify-between gap-2">
+                            <span className="truncate text-[14px] font-semibold text-slate-100 sm:text-[15px]">
+                              {conversation.displayName}
+                            </span>
+                            <span
+                              className={`shrink-0 text-[10px] font-medium sm:text-[11px] ${
+                                conversation.unread_count > 0
+                                  ? 'text-emerald-400'
+                                  : 'text-slate-500'
+                              }`}
+                            >
+                              {formatTime(conversation.last_message_at)}
+                            </span>
+                          </span>
+                          <span className="mt-1 flex min-w-0 items-center justify-between gap-2">
+                            <span className="flex min-w-0 items-center gap-1 truncate text-xs text-slate-400 sm:text-[13px]">
+                              {conversation.last_sender_id === user?.id && (
+                                <span className="shrink-0 text-slate-500">Vous :</span>
+                              )}
+                              <span className="truncate">
+                                {conversation.last_message ||
+                                  (conversation.type === 'group'
+                                    ? `${conversation.members?.length || 0} membres`
+                                    : other?.about || 'Démarrer la discussion')}
+                              </span>
+                            </span>
+                            {conversation.unread_count > 0 && (
+                              <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 px-1.5 text-[10px] font-extrabold text-white shadow-md shadow-emerald-500/20">
+                                {conversation.unread_count > 99
+                                  ? '99+'
+                                  : conversation.unread_count}
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleFavorite(conversation.id)}
+                        aria-label={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                        title={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
+                          favorite
+                            ? 'bg-emerald-500/15 text-emerald-400'
+                            : 'text-slate-600 hover:bg-white/5 hover:text-emerald-400 md:opacity-0 md:group-hover:opacity-100'
+                        }`}
+                      >
+                        <Star size={16} fill={favorite ? 'currentColor' : 'none'} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* MOBILE BOTTOM NAVIGATION */}
+          <nav className="z-20 grid shrink-0 grid-cols-5 border-t border-white/10 bg-[#111b21] px-1 pt-2 pb-[max(env(safe-area-inset-bottom),0.45rem)] lg:hidden">
+            <button
+              type="button"
+              onClick={showChats}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 transition ${
+                !quickPanel && filter === 'all'
+                  ? 'text-emerald-400'
+                  : 'text-slate-500'
+              }`}
+              aria-label="Discussions"
+            >
+              <span className="relative flex h-6 items-center justify-center">
+                <MessagesSquare size={20} />
+                {counts.unread > 0 && (
+                  <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[8px] font-bold text-white">
+                    {counts.unread > 9 ? '9+' : counts.unread}
+                  </span>
+                )}
+              </span>
+              <span className="text-[10px] font-semibold">Chats</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openQuickPanel('calls')}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 transition ${quickPanel === 'calls' ? 'text-emerald-400' : 'text-slate-500'}`}
+              aria-label="Appels"
+            >
+              <Phone size={20} />
+              <span className="text-[10px] font-semibold">Appels</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openQuickPanel('status')}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 transition ${quickPanel === 'status' ? 'text-emerald-400' : 'text-slate-500'}`}
+              aria-label="Statuts"
+            >
+              <CircleDot size={20} />
+              <span className="text-[10px] font-semibold">Statuts</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFilter('groups');
+                setQuery('');
+                setQuickPanel(null);
+              }}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 transition ${!quickPanel && filter === 'groups' ? 'text-emerald-400' : 'text-slate-500'}`}
+              aria-label="Groupes"
+            >
+              <Users size={20} />
+              <span className="text-[10px] font-semibold">Groupes</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openQuickPanel('assistant')}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 transition ${quickPanel === 'assistant' ? 'text-violet-400' : 'text-slate-500'}`}
+              aria-label="Nova AI"
+            >
+              <Sparkles size={20} />
+              <span className="text-[10px] font-semibold">Nova AI</span>
+            </button>
+          </nav>
         </div>
       </aside>
 
@@ -1316,24 +1339,21 @@ export default function Sidebar({
       {/* PROFILE PHOTO MODAL */}
       {showProfile && (
         <div
-          className="fixed inset-0 z-[60] flex items-stretch justify-center overflow-y-auto bg-black/75 p-2 backdrop-blur-md sm:items-center sm:p-6 animate-fade-in"
+          className="fixed inset-0 z-[90] flex items-end justify-center overflow-y-auto bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-6"
           onMouseDown={event => {
             if (event.target === event.currentTarget) setShowProfile(false);
           }}
         >
-          <div className="my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl bg-[#111b21] text-slate-100 shadow-2xl ring-1 ring-white/10 sm:max-h-[calc(100dvh-3rem)] sm:rounded-3xl animate-scale-in">
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#202c33] px-4 py-3.5 sm:px-6 sm:py-5">
+          <section className="my-auto flex max-h-[94dvh] w-full min-w-0 flex-col overflow-hidden rounded-t-[1.75rem] bg-[#111b21] text-slate-100 shadow-2xl ring-1 ring-white/10 sm:max-h-[calc(100dvh-3rem)] sm:max-w-xl sm:rounded-3xl">
+            <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-white/20 sm:hidden" />
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#202c33] px-4 py-3.5 sm:px-6 sm:py-5">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25">
                   <Camera size={18} strokeWidth={2.5} />
                 </span>
                 <div className="min-w-0">
-                  <h2 className="font-display text-base font-extrabold tracking-tight text-white sm:text-lg">
-                    Mon profil
-                  </h2>
-                  <p className="mt-0.5 text-[11px] text-slate-400 sm:text-xs">
-                    Gérez votre photo de profil.
-                  </p>
+                  <h2 className="truncate font-display text-base font-extrabold tracking-tight text-white sm:text-lg">Mon profil</h2>
+                  <p className="mt-0.5 text-[11px] text-slate-400 sm:text-xs">Gérez votre photo de profil.</p>
                 </div>
               </div>
               <button
@@ -1345,14 +1365,14 @@ export default function Sidebar({
               >
                 <X size={20} />
               </button>
-            </div>
+            </header>
             <div className="min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-6">
               <ProfilePhotoUploader
                 currentUser={user}
                 onUserUpdated={handleProfileUpdated}
               />
             </div>
-          </div>
+          </section>
         </div>
       )}
     </>
