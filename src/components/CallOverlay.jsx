@@ -1,5 +1,10 @@
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState
+} from 'react';
 
 import {
   Phone,
@@ -16,78 +21,21 @@ import {
 } from 'lucide-react';
 
 import Avatar from './Avatar';
+import api from '../lib/api';
 
 // ==========================================
-// WEBRTC CONFIGURATION
+// FALLBACK ICE SERVERS
+// Used only if Metered TURN is unavailable.
 // ==========================================
 
-const turnUrls = (import.meta.env.VITE_TURN_URL || '')
-  .split(',')
-  .map(value => value.trim())
-  .filter(Boolean);
-
-const iceServers = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' }
-];
-
-if (
-  turnUrls.length &&
-  import.meta.env.VITE_TURN_USERNAME &&
-  import.meta.env.VITE_TURN_CREDENTIAL
-) {
-  iceServers.push({
-    urls: turnUrls,
-    username: import.meta.env.VITE_TURN_USERNAME,
-    credential: import.meta.env.VITE_TURN_CREDENTIAL
-  });
-}
-
-const rtcConfig = {
-  iceServers,
-  iceCandidatePoolSize: 10
-};
-
-// ==========================================
-// WAIT FOR ICE GATHERING
-// ==========================================
-
-function waitForIceGatheringComplete(peer, timeoutMs = 10000) {
-  if (peer.iceGatheringState === 'complete') {
-    return Promise.resolve();
+const fallbackIceServers = [
+  {
+    urls: 'stun:stun.l.google.com:19302'
+  },
+  {
+    urls: 'stun:stun1.l.google.com:19302'
   }
-
-  return new Promise(resolve => {
-    let settled = false;
-
-    const finish = () => {
-      if (settled) return;
-
-      settled = true;
-      clearTimeout(timer);
-
-      peer.removeEventListener(
-        'icegatheringstatechange',
-        onChange
-      );
-
-      resolve();
-    };
-
-    const onChange = () => {
-      if (peer.iceGatheringState === 'complete') {
-        finish();
-      }
-    };
-
-    const timer = setTimeout(finish, timeoutMs);
-
-    peer.addEventListener(
-      'icegatheringstatechange',
-      onChange
-    );
-  });
-}
+];
 
 // ==========================================
 // RINGTONE GENERATOR
@@ -104,7 +52,6 @@ function playRingtoneBurst(
   }
 
   const now = context.currentTime;
-
   const outgoing = mode === 'outgoing';
 
   const duration = outgoing ? 1.85 : 0.92;
@@ -113,7 +60,6 @@ function playRingtoneBurst(
 
   // ========================================
   // OUTGOING: TELEPHONE RINGBACK
-  // "Tuut... tuut..."
   // ========================================
 
   if (outgoing) {
@@ -182,9 +128,7 @@ function playRingtoneBurst(
 
   gainsRef.current.add(gain);
 
-  const frequencies = outgoing
-    ? [440, 480]
-    : [440, 480];
+  const frequencies = [440, 480];
 
   let remaining = frequencies.length;
 
@@ -230,6 +174,40 @@ function playRingtoneBurst(
 }
 
 // ==========================================
+// SOCKET ACKNOWLEDGEMENT HELPER
+// ==========================================
+
+function emitWithAck(socket, event, payload, timeout = 15000) {
+  return new Promise((resolve, reject) => {
+    if (!socket?.connected) {
+      reject(new Error('Connexion au serveur interrompue.'));
+      return;
+    }
+
+    let settled = false;
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+
+      settled = true;
+
+      reject(
+        new Error('Le serveur ne répond pas. Réessayez.')
+      );
+    }, timeout);
+
+    socket.emit(event, payload, result => {
+      if (settled) return;
+
+      settled = true;
+      clearTimeout(timer);
+
+      resolve(result);
+    });
+  });
+}
+
+// ==========================================
 // CALL OVERLAY
 // ==========================================
 
@@ -257,17 +235,24 @@ export default function CallOverlay({
 
   const pcRef = useRef(null);
 
+  const peerCreationRef = useRef(null);
+
   const localRef = useRef(null);
   const remoteRef = useRef(null);
 
   const pendingRef = useRef([]);
+
+  const localIceQueueRef = useRef([]);
 
   const remoteVideoRef = useRef(null);
   const remoteAudioRef = useRef(null);
   const localVideoRef = useRef(null);
 
   const callIdRef = useRef(call.callId || null);
+
   const closedRef = useRef(false);
+
+  const outgoingStartedRef = useRef(false);
 
   // ========================================
   // RINGTONE REFS
@@ -287,6 +272,10 @@ export default function CallOverlay({
   const ringtoneOscillatorsRef = useRef(new Set());
   const ringtoneGainsRef = useRef(new Set());
 
+  // ========================================
+  // OTHER REFS
+  // ========================================
+
   const notificationRef = useRef(null);
   const rejectionTimerRef = useRef(null);
 
@@ -295,6 +284,7 @@ export default function CallOverlay({
   // ========================================
 
   const [localStream, setLocalStream] = useState(null);
+
   const [remoteStream, setRemoteStream] = useState(null);
 
   const [status, setStatus] = useState(
@@ -346,6 +336,7 @@ export default function CallOverlay({
     }
 
     ringtoneContextRef.current = sharedRingtoneContext;
+
     ownsRingtoneContextRef.current = false;
   }, [sharedRingtoneContext]);
 
@@ -356,6 +347,7 @@ export default function CallOverlay({
   const stopRingtone = useCallback(() => {
     if (ringtoneIntervalRef.current !== null) {
       clearInterval(ringtoneIntervalRef.current);
+
       ringtoneIntervalRef.current = null;
     }
 
@@ -390,19 +382,18 @@ export default function CallOverlay({
 
     ringtoneGainsRef.current.clear();
 
-    // Stop mobile vibration where supported.
+    // Stop mobile vibration if supported.
     try {
-      navigator.vibrate?.(0);
+      if (typeof navigator !== 'undefined') {
+        navigator.vibrate?.(0);
+      }
     } catch {
       // Not supported.
     }
 
-    // Suspend audio context until next ringtone.
-    const context = ringtoneContextRef.current;
-
-    if (context && context.state === 'running') {
-      context.suspend().catch(() => {});
-    }
+    // Do not suspend the shared AudioContext here.
+    // AppShell owns that context and may need it
+    // for a subsequent outgoing ringtone.
   }, []);
 
   // ========================================
@@ -419,6 +410,68 @@ export default function CallOverlay({
     }
 
     notificationRef.current = null;
+  }, []);
+
+  // ========================================
+  // SEND QUEUED LOCAL ICE CANDIDATES
+  // ========================================
+
+  const flushLocalCandidates = useCallback(() => {
+    const currentCallId = callIdRef.current;
+
+    if (
+      !currentCallId ||
+      !targetUserId ||
+      closedRef.current
+    ) {
+      return;
+    }
+
+    const candidates = [...localIceQueueRef.current];
+
+    localIceQueueRef.current = [];
+
+    for (const candidate of candidates) {
+      socket.emit('call:ice', {
+        targetUserId,
+        candidate,
+        callId: currentCallId
+      });
+    }
+  }, [socket, targetUserId]);
+
+  // ========================================
+  // ADD PENDING REMOTE ICE CANDIDATES
+  // ========================================
+
+  const addPendingCandidates = useCallback(async pc => {
+    if (
+      !pc ||
+      pc.signalingState === 'closed' ||
+      !pc.remoteDescription
+    ) {
+      return;
+    }
+
+    const pending = [...pendingRef.current];
+
+    pendingRef.current = [];
+
+    for (const candidate of pending) {
+      if (closedRef.current) return;
+
+      try {
+        await pc.addIceCandidate(
+          new RTCIceCandidate(candidate)
+        );
+      } catch (err) {
+        // Duplicate or stale candidates can be ignored.
+        console.warn(
+          '[WEBRTC] ICE candidate ignored:',
+          err.message
+        );
+      }
+    }
   }, []);
 
   // ========================================
@@ -461,10 +514,10 @@ export default function CallOverlay({
         context = new AudioContextClass();
 
         ringtoneContextRef.current = context;
+
         ownsRingtoneContextRef.current = true;
       }
 
-      // Resume suspended audio.
       if (context.state !== 'running') {
         await context.resume();
       }
@@ -482,7 +535,6 @@ export default function CallOverlay({
         ? 'incoming'
         : 'outgoing';
 
-      // Play first sound immediately.
       playRingtoneBurst(
         context,
         ringtoneOscillatorsRef,
@@ -490,8 +542,6 @@ export default function CallOverlay({
         ringtoneMode
       );
 
-      // Incoming: two short pulses every 2.5 seconds.
-      // Outgoing: telephone ringback every 4 seconds.
       const interval = isIncoming ? 2500 : 4000;
 
       ringtoneIntervalRef.current = setInterval(() => {
@@ -557,6 +607,7 @@ export default function CallOverlay({
       } else {
         setError('');
       }
+
     } catch (err) {
       console.warn(
         '[CALL NOTIFICATION]',
@@ -585,10 +636,8 @@ export default function CallOverlay({
       return undefined;
     }
 
-    // Try immediately.
     startRingtone();
 
-    // Unlock/retry after user interaction.
     const unlockAudio = () => {
       startRingtone();
     };
@@ -713,16 +762,67 @@ export default function CallOverlay({
   ]);
 
   // ========================================
-  // MEDIA CLEANUP
+  // GET USER MEDIA
+  // ========================================
+
+  const acquireMedia = useCallback(async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error(
+        'Votre navigateur ne permet pas d’utiliser la caméra ou le microphone. Vérifiez HTTPS et les autorisations.'
+      );
+    }
+
+    const stream =
+      await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        },
+
+        video:
+          callType === 'video'
+            ? {
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+                facingMode: 'user'
+              }
+            : false
+      });
+
+    if (closedRef.current) {
+      stream.getTracks().forEach(track => track.stop());
+
+      throw new Error('Appel terminé.');
+    }
+
+    localRef.current = stream;
+
+    setLocalStream(stream);
+
+    return stream;
+  }, [callType]);
+
+  // ========================================
+  // STOP MEDIA
   // ========================================
 
   const stopMedia = useCallback(() => {
-    if (pcRef.current) {
-      pcRef.current.ontrack = null;
-      pcRef.current.onicecandidate = null;
-      pcRef.current.onconnectionstatechange = null;
+    const pc = pcRef.current;
 
-      pcRef.current.close();
+    if (pc) {
+      pc.ontrack = null;
+      pc.onicecandidate = null;
+      pc.oniceconnectionstatechange = null;
+      pc.onicecandidateerror = null;
+      pc.onconnectionstatechange = null;
+
+      try {
+        pc.close();
+      } catch {
+        // Already closed.
+      }
+
       pcRef.current = null;
     }
 
@@ -737,124 +837,315 @@ export default function CallOverlay({
     remoteRef.current = null;
 
     pendingRef.current = [];
+    localIceQueueRef.current = [];
+
+    if (remoteVideoRef.current) {
+      remoteVideoRef.current.pause();
+      remoteVideoRef.current.srcObject = null;
+    }
+
+    if (remoteAudioRef.current) {
+      remoteAudioRef.current.pause();
+      remoteAudioRef.current.srcObject = null;
+    }
+
+    if (localVideoRef.current) {
+      localVideoRef.current.pause();
+      localVideoRef.current.srcObject = null;
+    }
 
     setLocalStream(null);
     setRemoteStream(null);
   }, []);
 
   // ========================================
-  // CREATE PEER CONNECTION
+  // CREATE PEER CONNECTION USING METERED TURN
   // ========================================
 
-  const createPeer = useCallback(() => {
+  const createPeer = useCallback(async () => {
+    if (closedRef.current) {
+      throw new Error('Appel terminé.');
+    }
+
     if (pcRef.current) {
       return pcRef.current;
     }
 
-    const pc = new RTCPeerConnection(rtcConfig);
+    // Prevent multiple TURN requests and
+    // multiple RTCPeerConnection instances.
+    if (peerCreationRef.current) {
+      return peerCreationRef.current;
+    }
 
-    pc.onicecandidate = event => {
-      if (event.candidate && targetUserId) {
-        socket.emit('call:ice', {
-          targetUserId,
-          candidate: event.candidate,
-          callId: callIdRef.current
-        });
-      }
-    };
+    const creation = (async () => {
+      let activeIceServers = fallbackIceServers;
 
-    pc.ontrack = event => {
-      const stream = event.streams?.[0];
+      // ======================================
+      // FETCH METERED TURN CREDENTIALS
+      // ======================================
 
-      if (stream) {
-        remoteRef.current = stream;
-        setRemoteStream(stream);
-      }
-    };
-
-    pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'connected') {
-        stopRingtone();
-        setStatus('connected');
-      }
-
-      if (pc.connectionState === 'failed') {
-        stopRingtone();
-
-        setError(
-          'Connexion WebRTC impossible. Vérifiez le réseau ou configurez un serveur TURN.'
+      try {
+        const { data } = await api.get(
+          '/turn/credentials',
+          {
+            timeout: 15000
+          }
         );
 
-        setStatus('error');
+        if (
+          !data?.success ||
+          !Array.isArray(data.iceServers) ||
+          data.iceServers.length === 0
+        ) {
+          throw new Error(
+            'Réponse TURN invalide.'
+          );
+        }
+
+        const validIceServers = data.iceServers.filter(
+          server => {
+            if (!server || !server.urls) {
+              return false;
+            }
+
+            return (
+              typeof server.urls === 'string' ||
+              Array.isArray(server.urls)
+            );
+          }
+        );
+
+        const hasTurnServer = validIceServers.some(server => {
+          const urls = Array.isArray(server.urls)
+            ? server.urls
+            : [server.urls];
+
+          return urls.some(url =>
+            /^turns?:/i.test(url)
+          );
+        });
+
+        if (!hasTurnServer) {
+          throw new Error(
+            'Aucun serveur TURN trouvé dans la réponse Metered.'
+          );
+        }
+
+        activeIceServers = validIceServers;
+
+        console.log(
+          '[WEBRTC] Metered TURN credentials loaded:',
+          validIceServers.length
+        );
+
+      } catch (err) {
+        console.error(
+          '[WEBRTC] Metered TURN unavailable. Using STUN fallback:',
+          err.response?.data?.message || err.message
+        );
+
+        activeIceServers = fallbackIceServers;
       }
 
-      if (pc.connectionState === 'disconnected') {
-        setStatus('reconnecting');
+      if (closedRef.current) {
+        throw new Error('Appel terminé.');
       }
-    };
 
-    pcRef.current = pc;
+      // ======================================
+      // CREATE RTCPeerConnection
+      // ======================================
 
-    return pc;
+      if (typeof RTCPeerConnection === 'undefined') {
+        throw new Error(
+          'WebRTC n’est pas pris en charge par ce navigateur.'
+        );
+      }
+
+      const pc = new RTCPeerConnection({
+        iceServers: activeIceServers,
+        iceCandidatePoolSize: 10
+      });
+
+      pcRef.current = pc;
+
+      // ======================================
+      // LOCAL ICE CANDIDATES
+      // ======================================
+
+      pc.onicecandidate = event => {
+        if (!event.candidate || closedRef.current) {
+          return;
+        }
+
+        const candidate =
+          event.candidate.toJSON
+            ? event.candidate.toJSON()
+            : event.candidate;
+
+        // Outgoing calls do not have a callId
+        // until the server acknowledges call:offer.
+        if (!callIdRef.current) {
+          localIceQueueRef.current.push(candidate);
+          return;
+        }
+
+        if (!targetUserId) return;
+
+        socket.emit('call:ice', {
+          targetUserId,
+          candidate,
+          callId: callIdRef.current
+        });
+      };
+
+      // ======================================
+      // REMOTE TRACKS
+      // ======================================
+
+      pc.ontrack = event => {
+        if (closedRef.current) return;
+
+        let stream = remoteRef.current;
+
+        const incomingStream = event.streams?.[0];
+
+        if (!stream) {
+          stream = incomingStream || new MediaStream();
+        }
+
+        if (
+          incomingStream &&
+          incomingStream !== stream
+        ) {
+          for (const track of incomingStream.getTracks()) {
+            const exists = stream
+              .getTracks()
+              .some(existing => existing.id === track.id);
+
+            if (!exists) {
+              stream.addTrack(track);
+            }
+          }
+        }
+
+        if (!incomingStream) {
+          const exists = stream
+            .getTracks()
+            .some(track => track.id === event.track.id);
+
+          if (!exists) {
+            stream.addTrack(event.track);
+          }
+        }
+
+        remoteRef.current = stream;
+
+        // Create a new MediaStream reference so React
+        // also updates when another remote track arrives.
+        setRemoteStream(
+          new MediaStream(stream.getTracks())
+        );
+
+        console.log('[WEBRTC] Remote track received:', {
+          kind: event.track.kind,
+          state: event.track.readyState
+        });
+      };
+
+      // ======================================
+      // ICE CONNECTION STATE
+      // ======================================
+
+      pc.oniceconnectionstatechange = () => {
+        if (closedRef.current) return;
+
+        console.log(
+          '[WEBRTC] ICE state:',
+          pc.iceConnectionState
+        );
+
+        if (
+          pc.iceConnectionState === 'connected' ||
+          pc.iceConnectionState === 'completed'
+        ) {
+          stopRingtone();
+        }
+
+        if (pc.iceConnectionState === 'failed') {
+          stopRingtone();
+
+          setError(
+            'Connexion ICE échouée. Vérifiez le serveur TURN et les paramètres réseau.'
+          );
+        }
+
+        if (pc.iceConnectionState === 'disconnected') {
+          setStatus('reconnecting');
+        }
+      };
+
+      // ======================================
+      // ICE CANDIDATE ERRORS
+      // ======================================
+
+      pc.onicecandidateerror = event => {
+        console.error('[WEBRTC] ICE candidate error:', {
+          url: event.url,
+          code: event.errorCode,
+          text: event.errorText
+        });
+      };
+
+      // ======================================
+      // PEER CONNECTION STATE
+      // ======================================
+
+      pc.onconnectionstatechange = () => {
+        if (closedRef.current) return;
+
+        console.log(
+          '[WEBRTC] Connection state:',
+          pc.connectionState
+        );
+
+        if (pc.connectionState === 'connected') {
+          stopRingtone();
+          setError('');
+          setStatus('connected');
+        }
+
+        if (pc.connectionState === 'failed') {
+          stopRingtone();
+
+          setError(
+            'Connexion WebRTC impossible. Vérifiez le serveur TURN, les autorisations et votre réseau.'
+          );
+
+          setStatus('error');
+        }
+
+        if (pc.connectionState === 'disconnected') {
+          setStatus('reconnecting');
+        }
+      };
+
+      return pc;
+    })();
+
+    peerCreationRef.current = creation;
+
+    try {
+      return await creation;
+    } finally {
+      if (peerCreationRef.current === creation) {
+        peerCreationRef.current = null;
+      }
+    }
   }, [
     socket,
     targetUserId,
     stopRingtone
   ]);
-
-  // ========================================
-  // ADD PENDING ICE CANDIDATES
-  // ========================================
-
-  const addPendingCandidates = useCallback(async pc => {
-    const pending = [...pendingRef.current];
-
-    pendingRef.current = [];
-
-    for (const candidate of pending) {
-      try {
-        await pc.addIceCandidate(
-          new RTCIceCandidate(candidate)
-        );
-      } catch (err) {
-        console.warn(
-          'ICE candidate ignored:',
-          err.message
-        );
-      }
-    }
-  }, []);
-
-  // ========================================
-  // GET USER MEDIA
-  // ========================================
-
-  const acquireMedia = useCallback(async () => {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error(
-        'Votre navigateur ne permet pas d’utiliser la caméra ou le microphone.'
-      );
-    }
-
-    const stream =
-      await navigator.mediaDevices.getUserMedia({
-        audio: true,
-
-        video:
-          callType === 'video'
-            ? {
-                width: { ideal: 1280 },
-                height: { ideal: 720 }
-              }
-            : false
-      });
-
-    localRef.current = stream;
-
-    setLocalStream(stream);
-
-    return stream;
-  }, [callType]);
 
   // ========================================
   // CLOSE CALL
@@ -871,6 +1162,7 @@ export default function CallOverlay({
 
       if (rejectionTimerRef.current !== null) {
         clearTimeout(rejectionTimerRef.current);
+
         rejectionTimerRef.current = null;
       }
 
@@ -904,29 +1196,50 @@ export default function CallOverlay({
   // ========================================
 
   const startOutgoing = useCallback(async () => {
-    try {
-      const stream = await acquireMedia();
+    if (outgoingStartedRef.current) return;
 
-      if (closedRef.current) {
-        stream.getTracks().forEach(track => track.stop());
-        return;
+    outgoingStartedRef.current = true;
+
+    try {
+      if (!socket?.connected) {
+        throw new Error(
+          'Connexion au serveur interrompue.'
+        );
       }
 
-      const pc = createPeer();
+      if (!targetUserId || !call.conversationId) {
+        throw new Error(
+          'Informations de l’appel manquantes.'
+        );
+      }
+
+      // Get camera and microphone.
+      const stream = await acquireMedia();
+
+      if (closedRef.current) return;
+
+      // Fetch TURN servers and create PeerConnection.
+      const pc = await createPeer();
+
+      if (closedRef.current) return;
 
       stream.getTracks().forEach(track => {
         pc.addTrack(track, stream);
       });
 
+      // Create SDP offer.
       const offer = await pc.createOffer();
-
-      await pc.setLocalDescription(offer);
-
-      await waitForIceGatheringComplete(pc);
 
       if (closedRef.current) return;
 
-      socket.emit(
+      await pc.setLocalDescription(offer);
+
+      if (closedRef.current) return;
+
+      // Send offer immediately.
+      // ICE candidates are transmitted through call:ice.
+      const result = await emitWithAck(
+        socket,
         'call:offer',
         {
           conversationId: call.conversationId,
@@ -934,47 +1247,65 @@ export default function CallOverlay({
           offer: pc.localDescription,
           callType
         },
-        result => {
-          if (!result?.ok) {
-            stopRingtone();
+        20000
+      );
 
-            setError(
-              result?.message ||
-              'Impossible de lancer l’appel.'
-            );
+      if (!result?.ok) {
+        throw new Error(
+          result?.message || 'Impossible de lancer l’appel.'
+        );
+      }
 
-            setStatus('error');
+      // Server has now assigned the call ID.
+      callIdRef.current = result.callId;
 
-            return;
-          }
+      // The user may have cancelled while waiting
+      // for the server acknowledgement.
+      if (closedRef.current) {
+        socket.emit('call:end', {
+          callId: result.callId,
+          targetUserId
+        });
 
-          callIdRef.current = result.callId;
+        return;
+      }
 
-          // Ringback starts when server confirms the call offer.
-          setStatus('ringing');
-        }
+      // Send candidates gathered before the ACK.
+      flushLocalCandidates();
+
+      setStatus('ringing');
+
+      console.log(
+        '[CALL] Outgoing call created:',
+        result.callId
       );
 
     } catch (err) {
+      if (closedRef.current) return;
+
       stopRingtone();
 
       setError(
         err.name === 'NotAllowedError'
           ? 'Autorisez la caméra et le microphone dans votre navigateur.'
           : err.message ||
-            'Impossible d’accéder aux périphériques.'
+            'Impossible de lancer cet appel.'
       );
 
       setStatus('error');
+
+      stopMedia();
     }
   }, [
-    acquireMedia,
-    call.conversationId,
-    callType,
-    createPeer,
     socket,
     targetUserId,
-    stopRingtone
+    call.conversationId,
+    callType,
+    acquireMedia,
+    createPeer,
+    flushLocalCandidates,
+    stopRingtone,
+    stopMedia
   ]);
 
   // ========================================
@@ -982,63 +1313,86 @@ export default function CallOverlay({
   // ========================================
 
   const acceptCall = async () => {
-    // Stop incoming ringtone immediately.
+    if (accepted || closedRef.current) return;
+
     stopRingtone();
     dismissNotification();
 
+    setAccepted(true);
+    setStatus('connecting');
+    setError('');
+
     try {
-      setAccepted(true);
-      setStatus('connecting');
-      setError('');
+      if (!socket?.connected) {
+        throw new Error(
+          'Connexion au serveur interrompue.'
+        );
+      }
+
+      if (!call.offer || !call.callId) {
+        throw new Error(
+          'Offre d’appel invalide ou expirée.'
+        );
+      }
 
       const stream = await acquireMedia();
 
-      if (closedRef.current) {
-        stream.getTracks().forEach(track => track.stop());
-        return;
-      }
+      if (closedRef.current) return;
 
-      const pc = createPeer();
+      const pc = await createPeer();
+
+      if (closedRef.current) return;
 
       stream.getTracks().forEach(track => {
         pc.addTrack(track, stream);
       });
 
+      // Apply caller's SDP offer.
       await pc.setRemoteDescription(
         new RTCSessionDescription(call.offer)
       );
 
+      // Add candidates received before remote description.
       await addPendingCandidates(pc);
+
+      if (closedRef.current) return;
 
       const answer = await pc.createAnswer();
 
       await pc.setLocalDescription(answer);
 
-      await waitForIceGatheringComplete(pc);
+      if (closedRef.current) return;
 
-      socket.emit(
+      // Send SDP answer. ICE candidates continue
+      // to be sent through call:ice.
+      const result = await emitWithAck(
+        socket,
         'call:answer',
         {
           callId: call.callId,
           answer: pc.localDescription,
           targetUserId
-        },
-        result => {
-          if (!result?.ok) {
-            setError(
-              result?.message ||
-              'Impossible de répondre à l’appel.'
-            );
-
-            setStatus('error');
-          } else {
-            stopRingtone();
-            setStatus('connected');
-          }
         }
       );
 
+      if (!result?.ok) {
+        throw new Error(
+          result?.message ||
+          'Impossible de répondre à cet appel.'
+        );
+      }
+
+      console.log(
+        '[CALL] Incoming call answered:',
+        call.callId
+      );
+
+      // Do not set connected here.
+      // The PeerConnection state event does that.
+
     } catch (err) {
+      if (closedRef.current) return;
+
       stopRingtone();
 
       setError(
@@ -1049,6 +1403,8 @@ export default function CallOverlay({
       );
 
       setStatus('error');
+
+      stopMedia();
     }
   };
 
@@ -1057,6 +1413,8 @@ export default function CallOverlay({
   // ========================================
 
   const rejectCall = () => {
+    if (closedRef.current) return;
+
     stopRingtone();
     dismissNotification();
 
@@ -1073,10 +1431,17 @@ export default function CallOverlay({
   // ========================================
 
   useEffect(() => {
+    if (!socket) return undefined;
+
+    // ======================================
+    // CALL ANSWERED
+    // ======================================
+
     const answered = async payload => {
       if (
         payload.callId !== callIdRef.current ||
-        !pcRef.current
+        !pcRef.current ||
+        closedRef.current
       ) {
         return;
       }
@@ -1088,12 +1453,17 @@ export default function CallOverlay({
 
         await addPendingCandidates(pcRef.current);
 
-        // Stop the caller's ringback immediately.
-        stopRingtone();
+        // The actual connected state is handled
+        // by pc.onconnectionstatechange.
 
-        setStatus('connected');
+        console.log(
+          '[CALL] Remote answer applied:',
+          payload.callId
+        );
 
       } catch (err) {
+        if (closedRef.current) return;
+
         stopRingtone();
 
         setError(
@@ -1104,7 +1474,15 @@ export default function CallOverlay({
       }
     };
 
+    // ======================================
+    // REMOTE ICE CANDIDATE
+    // ======================================
+
     const ice = async payload => {
+      if (closedRef.current || !payload?.candidate) {
+        return;
+      }
+
       if (
         payload.callId &&
         callIdRef.current &&
@@ -1113,79 +1491,117 @@ export default function CallOverlay({
         return;
       }
 
-      if (
-        !pcRef.current ||
-        !pcRef.current.remoteDescription
-      ) {
+      const pc = pcRef.current;
+
+      // Queue candidates until the peer connection
+      // and remote description are ready.
+      if (!pc || !pc.remoteDescription) {
         pendingRef.current.push(payload.candidate);
         return;
       }
 
       try {
-        await pcRef.current.addIceCandidate(
+        await pc.addIceCandidate(
           new RTCIceCandidate(payload.candidate)
         );
+
       } catch (err) {
         console.warn(
-          'ICE candidate:',
+          '[WEBRTC] Remote ICE candidate ignored:',
           err.message
         );
       }
     };
 
+    // ======================================
+    // CALL ENDED
+    // ======================================
+
     const ended = payload => {
       if (
-        !payload.callId ||
+        !payload?.callId ||
+        !callIdRef.current ||
         payload.callId === callIdRef.current
       ) {
         closeCall(false);
       }
     };
 
+    // ======================================
+    // CALL REJECTED
+    // ======================================
+
     const rejected = payload => {
       if (
-        !payload.callId ||
-        payload.callId === callIdRef.current
+        payload?.callId &&
+        callIdRef.current &&
+        payload.callId !== callIdRef.current
       ) {
-        stopRingtone();
-        dismissNotification();
-
-        setError('L’appel a été refusé.');
-        setStatus('ended');
-
-        rejectionTimerRef.current = setTimeout(() => {
-          closeCall(false);
-        }, 1200);
+        return;
       }
+
+      stopRingtone();
+      dismissNotification();
+
+      setError('L’appel a été refusé.');
+
+      setStatus('ended');
+
+      rejectionTimerRef.current = setTimeout(() => {
+        closeCall(false);
+      }, 1200);
     };
+
+    // ======================================
+    // REGISTER LISTENERS
+    // ======================================
 
     socket.on('call:answered', answered);
     socket.on('call:ice', ice);
     socket.on('call:ended', ended);
     socket.on('call:rejected', rejected);
 
-    if (!isIncoming) {
+    // ======================================
+    // START OUTGOING CALL
+    // ======================================
+
+    if (
+      !isIncoming &&
+      !outgoingStartedRef.current
+    ) {
       startOutgoing();
     }
+
+    // ======================================
+    // CLEANUP
+    // ======================================
 
     return () => {
       socket.off('call:answered', answered);
       socket.off('call:ice', ice);
       socket.off('call:ended', ended);
       socket.off('call:rejected', rejected);
-
-      stopMedia();
     };
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [socket]);
+  }, [
+    socket,
+    isIncoming,
+    startOutgoing,
+    addPendingCandidates,
+    closeCall,
+    stopRingtone,
+    dismissNotification
+  ]);
 
   // ========================================
   // REMOTE MEDIA
   // ========================================
 
   useEffect(() => {
-    if (remoteVideoRef.current && remoteStream) {
+    if (!remoteStream) return;
+
+    // Remote video is muted because the separate
+    // audio element handles remote sound.
+    if (remoteVideoRef.current) {
       remoteVideoRef.current.srcObject = remoteStream;
 
       remoteVideoRef.current.play().catch(err => {
@@ -1196,11 +1612,7 @@ export default function CallOverlay({
       });
     }
 
-    if (
-      remoteAudioRef.current &&
-      remoteStream &&
-      callType === 'audio'
-    ) {
+    if (remoteAudioRef.current) {
       remoteAudioRef.current.srcObject = remoteStream;
 
       remoteAudioRef.current.play().catch(err => {
@@ -1210,18 +1622,25 @@ export default function CallOverlay({
         );
       });
     }
-  }, [remoteStream, callType]);
+  }, [remoteStream]);
 
   // ========================================
   // LOCAL VIDEO
   // ========================================
 
   useEffect(() => {
-    if (localVideoRef.current && localStream) {
-      localVideoRef.current.srcObject = localStream;
-
-      localVideoRef.current.play().catch(() => {});
+    if (!localStream || !localVideoRef.current) {
+      return;
     }
+
+    localVideoRef.current.srcObject = localStream;
+
+    localVideoRef.current.play().catch(err => {
+      console.warn(
+        '[LOCAL VIDEO PLAY]',
+        err.message
+      );
+    });
   }, [localStream]);
 
   // ========================================
@@ -1230,6 +1649,8 @@ export default function CallOverlay({
 
   useEffect(() => {
     return () => {
+      closedRef.current = true;
+
       stopRingtone();
       dismissNotification();
 
@@ -1237,8 +1658,8 @@ export default function CallOverlay({
         clearTimeout(rejectionTimerRef.current);
       }
 
-      // Close only AudioContext created by this component.
-      // A context provided by AppShell belongs to AppShell.
+      // Close only a context created by this component.
+      // AppShell owns a shared context.
       const context = ringtoneContextRef.current;
 
       if (
@@ -1250,6 +1671,31 @@ export default function CallOverlay({
       }
 
       ringtoneContextRef.current = null;
+
+      // Stop local tracks and close the peer.
+      const pc = pcRef.current;
+
+      if (pc) {
+        pc.ontrack = null;
+        pc.onicecandidate = null;
+        pc.onconnectionstatechange = null;
+
+        try {
+          pc.close();
+        } catch {
+          // Already closed.
+        }
+
+        pcRef.current = null;
+      }
+
+      if (localRef.current) {
+        localRef.current
+          .getTracks()
+          .forEach(track => track.stop());
+
+        localRef.current = null;
+      }
     };
   }, [
     stopRingtone,
@@ -1309,6 +1755,13 @@ export default function CallOverlay({
 
   const isConnected = status === 'connected';
 
+  const hasRemoteVideo = Boolean(
+    callType === 'video' &&
+    remoteStream?.getVideoTracks().some(
+      track => track.readyState === 'live'
+    )
+  );
+
   // ========================================
   // RENDER
   // ========================================
@@ -1318,7 +1771,11 @@ export default function CallOverlay({
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label={isIncoming ? 'Appel entrant' : 'Appel en cours'}
+      aria-label={
+        isIncoming
+          ? 'Appel entrant'
+          : 'Appel en cours'
+      }
     >
       <div className="relative flex h-[min(760px,94vh)] w-full max-w-4xl flex-col overflow-hidden rounded-[32px] bg-[#0b141a] text-slate-100 shadow-[0_30px_100px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
 
@@ -1341,8 +1798,6 @@ export default function CallOverlay({
           </div>
 
           <div className="flex items-center gap-2">
-
-            {/* DESKTOP NOTIFICATION PERMISSION */}
 
             {isIncoming &&
               notificationPermission === 'default' && (
@@ -1385,12 +1840,15 @@ export default function CallOverlay({
           </div>
         </div>
 
-        {/* REMOTE AUDIO */}
+        {/* REMOTE AUDIO
+            This element plays the remote audio track
+            for both audio and video calls. */}
 
         <audio
           ref={remoteAudioRef}
           autoPlay
           playsInline
+          className="hidden"
         />
 
         {/* MAIN STAGE */}
@@ -1408,11 +1866,14 @@ export default function CallOverlay({
               }}
             />
 
-            {remoteStream && callType === 'video' ? (
+            {/* REMOTE VIDEO */}
+
+            {hasRemoteVideo ? (
               <video
                 ref={remoteVideoRef}
                 autoPlay
                 playsInline
+                muted
                 className="relative h-full w-full object-cover"
               />
             ) : (
@@ -1441,7 +1902,14 @@ export default function CallOverlay({
                 </p>
 
                 <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-slate-300 ring-1 ring-white/10">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      isConnected
+                        ? 'bg-emerald-400'
+                        : 'animate-pulse bg-amber-400'
+                    }`}
+                  />
+
                   {statusLabel}
                 </span>
 
@@ -1471,7 +1939,9 @@ export default function CallOverlay({
                 muted
                 playsInline
                 className={`h-full w-full object-cover transition-opacity ${
-                  cameraOn ? 'opacity-100' : 'opacity-0'
+                  cameraOn
+                    ? 'opacity-100'
+                    : 'opacity-0'
                 }`}
               />
 
@@ -1499,6 +1969,7 @@ export default function CallOverlay({
               size={14}
               className="shrink-0 text-rose-400"
             />
+
             {error}
           </div>
         )}
@@ -1507,10 +1978,10 @@ export default function CallOverlay({
 
         <div className="relative z-10 flex items-center justify-center gap-3 border-t border-white/5 bg-[#202c33]/90 px-5 py-5 backdrop-blur-xl sm:gap-4 sm:py-6">
 
+          {/* INCOMING CALL CONTROLS */}
+
           {isIncoming && !accepted ? (
             <>
-              {/* REJECT */}
-
               <button
                 type="button"
                 onClick={rejectCall}
@@ -1520,8 +1991,6 @@ export default function CallOverlay({
               >
                 <PhoneOff size={23} />
               </button>
-
-              {/* ACCEPT */}
 
               <button
                 type="button"
@@ -1546,7 +2015,11 @@ export default function CallOverlay({
                     ? 'bg-white/10 text-white hover:bg-white/20'
                     : 'bg-rose-500 text-white shadow-lg shadow-rose-900/30'
                 }`}
-                title={micOn ? 'Couper le micro' : 'Activer le micro'}
+                title={
+                  micOn
+                    ? 'Couper le micro'
+                    : 'Activer le micro'
+                }
               >
                 {micOn ? (
                   <Mic size={20} />
@@ -1567,7 +2040,11 @@ export default function CallOverlay({
                       ? 'bg-white/10 text-white hover:bg-white/20'
                       : 'bg-rose-500 text-white shadow-lg shadow-rose-900/30'
                   }`}
-                  title={cameraOn ? 'Couper la caméra' : 'Activer la caméra'}
+                  title={
+                    cameraOn
+                      ? 'Couper la caméra'
+                      : 'Activer la caméra'
+                  }
                 >
                   {cameraOn ? (
                     <Video size={20} />
