@@ -11,18 +11,14 @@ import {
   Video,
   Phone,
   Search,
-  Info,
   X,
   LoaderCircle,
   MessageCircle,
   Users,
   PhoneCall,
-  Sparkles,
   Crown,
-  Clock,
   Camera,
   ImagePlus,
-  Pencil,
   Trash2,
   Save,
   CheckCircle2,
@@ -1044,19 +1040,22 @@ export default function ChatWindow({
   }, [isGroup, conversation?.members]);
 
   return (
-    <section className="relative flex h-full min-w-0 flex-1 flex-col bg-[#0b141a] text-slate-100">
+    <section
+      className="novachat-chat-window relative flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-hidden bg-[#0b141a] text-slate-100"
+      style={{ touchAction: 'pan-y' }}
+    >
 
       {/* ==================================== */}
       {/* HEADER WHATSAPP DARK */}
       {/* ==================================== */}
 
-      <header className="relative z-10 flex h-16 shrink-0 items-center justify-between border-b border-white/5 bg-[#202c33] px-3 sm:px-4">
+      <header className="relative z-30 flex h-14 min-h-14 w-full min-w-0 shrink-0 items-center justify-between gap-1 border-b border-white/5 bg-[#202c33] px-2 sm:h-16 sm:min-h-16 sm:px-4">
 
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
 
           <button
             onClick={onBack}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 active:scale-95 md:hidden"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 active:scale-95 md:hidden sm:h-10 sm:w-10"
             type="button"
             aria-label="Retour"
           >
@@ -1077,7 +1076,7 @@ export default function ChatWindow({
                     }
                   : other
               }
-              size="md"
+              size="sm"
               online={isOnline}
             />
 
@@ -1086,12 +1085,12 @@ export default function ChatWindow({
             )}
           </button>
 
-          <div className="min-w-0">
-            <h2 className="truncate text-[15px] font-bold text-white">
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-[13px] font-bold leading-5 text-white sm:text-[15px]">
               {activeConversation.displayName}
             </h2>
 
-            <p className="mt-0.5 truncate text-[12px] text-slate-400">
+            <p className="mt-0 truncate text-[10px] leading-4 text-slate-400 sm:mt-0.5 sm:text-[12px]">
               {typingUsers.length ? (
                 <span className="font-medium text-emerald-400">
                   En train d’écrire…
@@ -1113,7 +1112,7 @@ export default function ChatWindow({
         </div>
 
         {/* ACTIONS STYLE WHATSAPP */}
-        <div className="relative flex shrink-0 items-center gap-1 sm:gap-2">
+        <div className="relative flex shrink-0 items-center gap-0 sm:gap-1">
 
           {isGroup ? (
             <button
@@ -1129,7 +1128,7 @@ export default function ChatWindow({
             <>
               <button
                 onClick={() => onStartCall?.('audio', conversation)}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 active:scale-95"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 active:scale-95 sm:h-10 sm:w-10"
                 title="Appel audio"
                 type="button"
               >
@@ -1138,7 +1137,7 @@ export default function ChatWindow({
 
               <button
                 onClick={() => onStartCall?.('video', conversation)}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 active:scale-95"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-slate-300 transition hover:bg-white/10 active:scale-95 sm:h-10 sm:w-10"
                 title="Appel vidéo"
                 type="button"
               >
@@ -1148,7 +1147,7 @@ export default function ChatWindow({
           )}
 
           <button
-            className={`flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95 ${
+            className={`hidden h-9 w-9 items-center justify-center rounded-full transition active:scale-95 sm:flex sm:h-10 sm:w-10 ${
               searchOpen
                 ? 'bg-white/10 text-emerald-400'
                 : 'text-slate-300 hover:bg-white/10'
@@ -1162,12 +1161,13 @@ export default function ChatWindow({
 
           <button
             onClick={() => setInfoOpen(value => !value)}
-            className={`flex h-10 w-10 items-center justify-center rounded-full transition active:scale-95 ${
+            className={`flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95 sm:h-10 sm:w-10 ${
               infoOpen
                 ? 'bg-white/10 text-emerald-400'
                 : 'text-slate-300 hover:bg-white/10'
             }`}
             title="Informations"
+            aria-label="Informations de la conversation"
             type="button"
           >
             <MoreVertical size={20} />
@@ -1180,7 +1180,7 @@ export default function ChatWindow({
       {/* ==================================== */}
 
       {searchOpen && (
-        <div className="relative z-10 flex items-center gap-2 border-b border-white/5 bg-[#111b21] px-4 py-2.5 animate-fade-in">
+        <div className="relative z-10 flex min-w-0 items-center gap-2 border-b border-white/5 bg-[#111b21] px-3 py-2.5 animate-fade-in sm:px-4">
 
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-emerald-400">
             <Search size={15} />
@@ -1195,7 +1195,7 @@ export default function ChatWindow({
           />
 
           {searchTerm && (
-            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-400">
+            <span className="hidden shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-400 sm:inline-flex">
               {filteredMessages.length} résultat{filteredMessages.length > 1 ? 's' : ''}
             </span>
           )}
@@ -1218,9 +1218,9 @@ export default function ChatWindow({
       {/* ==================================== */}
 
       {notice && (
-        <div className="relative z-10 mx-4 mt-3 flex items-center justify-between gap-2 rounded-xl bg-rose-500/15 px-4 py-2.5 text-xs font-semibold text-rose-300 ring-1 ring-rose-500/30 animate-fade-in">
+        <div className="relative z-10 mx-2 mt-2 flex min-w-0 items-start justify-between gap-2 rounded-xl bg-rose-500/15 px-3 py-2.5 text-xs font-semibold text-rose-300 ring-1 ring-rose-500/30 animate-fade-in sm:mx-4 sm:mt-3 sm:px-4">
 
-          <span className="flex items-center gap-2">
+          <span className="flex min-w-0 flex-1 items-start gap-2 break-words [overflow-wrap:anywhere]">
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-rose-500/20 text-rose-400">
               <X size={11} />
             </span>
@@ -1242,9 +1242,9 @@ export default function ChatWindow({
       {/* ==================================== */}
 
       {isGroup && groupCallInvite && !groupConference && (
-        <div className="relative z-10 mx-3 mt-3 overflow-hidden rounded-2xl bg-[#202c33] p-4 shadow-lg ring-1 ring-emerald-500/30 sm:mx-5 animate-fade-in">
+        <div className="relative z-10 mx-2 mt-2 overflow-hidden rounded-2xl bg-[#202c33] p-3 shadow-lg ring-1 ring-emerald-500/30 animate-fade-in sm:mx-5 sm:mt-3 sm:p-4">
 
-          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
             <div className="flex min-w-0 items-center gap-3">
               <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
@@ -1270,10 +1270,10 @@ export default function ChatWindow({
               </div>
             </div>
 
-            <div className="flex shrink-0 gap-2">
+            <div className="flex w-full shrink-0 gap-2 sm:w-auto">
               <button
                 onClick={ignoreGroupConference}
-                className="rounded-full bg-white/5 px-4 py-2 text-xs font-bold text-slate-300 transition hover:bg-white/10 active:scale-95"
+                className="min-h-10 flex-1 rounded-full bg-white/5 px-4 py-2 text-xs font-bold text-slate-300 transition hover:bg-white/10 active:scale-95 sm:flex-none"
                 type="button"
               >
                 Ignorer
@@ -1281,7 +1281,7 @@ export default function ChatWindow({
 
               <button
                 onClick={acceptGroupConference}
-                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-400 active:scale-95"
+                className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-400 active:scale-95 sm:flex-none"
                 type="button"
               >
                 <PhoneCall size={14} />
@@ -1299,13 +1299,13 @@ export default function ChatWindow({
       {infoOpen && (
         <>
           <div
-            className="fixed inset-0 z-10"
+            className="fixed inset-0 z-10 bg-black/35 sm:bg-transparent"
             onClick={() => setInfoOpen(false)}
           />
 
-          <div className="absolute right-3 top-[64px] z-20 w-[min(340px,calc(100vw-24px))] origin-top-right overflow-hidden rounded-2xl bg-[#111b21] shadow-2xl ring-1 ring-white/10 animate-scale-in">
+          <div className="fixed inset-x-0 bottom-0 z-20 max-h-[78dvh] w-full overflow-hidden rounded-t-3xl bg-[#111b21] shadow-2xl ring-1 ring-white/10 animate-scale-in sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-[64px] sm:max-h-[min(75vh,620px)] sm:w-[min(340px,calc(100vw-24px))] sm:rounded-2xl sm:origin-top-right">
 
-            <div className="bg-[#202c33] p-4">
+            <div className="bg-[#202c33] p-4 pb-3 sm:p-4">
 
               <div className="flex items-center gap-3">
                 <Avatar
@@ -1335,6 +1335,18 @@ export default function ChatWindow({
                 </div>
               </div>
 
+              <button
+                type="button"
+                onClick={() => {
+                  setInfoOpen(false);
+                  setSearchOpen(true);
+                }}
+                className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-full bg-white/5 px-3 py-2.5 text-xs font-bold text-slate-200 transition hover:bg-white/10 active:scale-[0.98] sm:hidden"
+              >
+                <Search size={15} />
+                Rechercher dans la conversation
+              </button>
+
               {canManageGroup && (
                 <button
                   type="button"
@@ -1347,7 +1359,7 @@ export default function ChatWindow({
               )}
             </div>
 
-            <div className="max-h-72 overflow-y-auto p-4">
+            <div className="max-h-[45dvh] overflow-y-auto overscroll-contain p-4 sm:max-h-72">
               {isGroup ? (
                 <>
                   <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -1362,7 +1374,7 @@ export default function ChatWindow({
                       >
                         <Avatar user={member.user || member} size="sm" />
 
-                        <span className="truncate text-xs font-semibold text-slate-200">
+                        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-200">
                           {member.display_name ||
                            member.user?.display_name ||
                            member.username ||
@@ -1387,7 +1399,7 @@ export default function ChatWindow({
               )}
             </div>
 
-            <div className="border-t border-white/5 p-3">
+            <div className="border-t border-white/5 p-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:pb-3">
               <button
                 onClick={() => setInfoOpen(false)}
                 className="w-full rounded-full bg-white/5 py-2.5 text-xs font-bold text-slate-300 transition hover:bg-white/10 active:scale-[0.98]"
@@ -1406,14 +1418,14 @@ export default function ChatWindow({
 
       {groupEditOpen && canManageGroup && (
         <div
-          className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-5"
+          className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/75 p-2 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur-sm sm:p-5"
           onMouseDown={event => {
             if (event.target === event.currentTarget && !savingGroupProfile) {
               setGroupEditOpen(false);
             }
           }}
         >
-          <div className="my-auto w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-[#202c33] shadow-2xl text-slate-100">
+          <div className="my-auto max-h-[calc(100dvh-16px)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[#202c33] text-slate-100 shadow-2xl sm:max-h-[calc(100dvh-40px)]">
 
             <div className="flex items-center justify-between border-b border-white/5 px-5 py-4">
               <div>
@@ -1436,7 +1448,7 @@ export default function ChatWindow({
               </button>
             </div>
 
-            <form onSubmit={saveGroupProfile} className="space-y-5 p-5">
+            <form onSubmit={saveGroupProfile} className="space-y-4 p-4 sm:space-y-5 sm:p-5">
 
               <div className="flex flex-col items-center">
                 <div className="relative">
@@ -1545,12 +1557,12 @@ export default function ChatWindow({
                 </div>
               )}
 
-              <div className="flex gap-2 border-t border-white/5 pt-4">
+              <div className="flex flex-col-reverse gap-2 border-t border-white/5 pt-4 sm:flex-row">
                 <button
                   type="button"
                   disabled={savingGroupProfile}
                   onClick={() => setGroupEditOpen(false)}
-                  className="flex-1 rounded-full bg-white/5 px-4 py-2.5 text-xs font-bold text-slate-300 transition hover:bg-white/10 disabled:opacity-50"
+                  className="min-h-11 w-full flex-1 rounded-full bg-white/5 px-4 py-2.5 text-xs font-bold text-slate-300 transition hover:bg-white/10 disabled:opacity-50 sm:w-auto"
                 >
                   Annuler
                 </button>
@@ -1558,7 +1570,7 @@ export default function ChatWindow({
                 <button
                   type="submit"
                   disabled={savingGroupProfile || groupTitleDraft.trim().length < 2}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex min-h-11 w-full flex-1 items-center justify-center gap-2 rounded-full bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   {savingGroupProfile ? (
                     <>
@@ -1584,7 +1596,7 @@ export default function ChatWindow({
 
       <div
         ref={listRef}
-        className="chat-wallpaper relative min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-8 sm:py-6"
+        className="chat-wallpaper relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain px-2 py-3 sm:px-8 sm:py-6"
         style={{
           backgroundColor: '#0b141a',
           backgroundImage:
@@ -1620,7 +1632,7 @@ export default function ChatWindow({
             </p>
           </div>
         ) : (
-          <div className="mx-auto flex max-w-4xl flex-col gap-1.5">
+          <div className="mx-auto flex w-full min-w-0 max-w-4xl flex-col gap-1.5">
 
             {filteredMessages.map(message => {
               const day = dayLabel(message.created_at);
@@ -1637,11 +1649,11 @@ export default function ChatWindow({
               const isOwn = senderId === String(currentUserId);
 
               return (
-                <div key={message.id} className="contents">
+                <div key={message.id} className="contents min-w-0">
 
                   {showDay && (
                     <div className="my-3 flex justify-center">
-                      <span className="rounded-lg bg-[#182229] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 shadow">
+                      <span className="max-w-[90%] rounded-lg bg-[#182229] px-3 py-1 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400 shadow">
                         {day}
                       </span>
                     </div>
@@ -1683,6 +1695,7 @@ export default function ChatWindow({
       {/* MESSAGE COMPOSER */}
       {/* ==================================== */}
 
+      <div className="relative z-20 w-full min-w-0 shrink-0">
       <Composer
         onSend={send}
         onTyping={onTyping}
@@ -1692,6 +1705,7 @@ export default function ChatWindow({
         onCancelEdit={() => setEditing(null)}
         onSaveEdit={saveEdit}
       />
+      </div>
 
       {/* ==================================== */}
       {/* GROUP CONFERENCE */}

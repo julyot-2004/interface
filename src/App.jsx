@@ -1,4 +1,3 @@
-
 import {
   useCallback,
   useEffect,
@@ -11,7 +10,11 @@ import {
   MessageCircle,
   ShieldCheck,
   PhoneIncoming,
-  Video
+  Video,
+  ArrowLeft,
+  LoaderCircle,
+  Wifi,
+  WifiOff
 } from 'lucide-react';
 
 import { useAuth } from './context/AuthContext';
@@ -25,20 +28,18 @@ import api from './lib/api';
 import { createSocket } from './lib/socket';
 
 // ==========================================
-// EMPTY WORKSPACE
+// EMPTY WORKSPACE - DESKTOP / TABLET
 // ==========================================
 
 function EmptyWorkspace() {
   return (
-    <div className="hidden min-w-0 flex-1 items-center justify-center bg-[#f4f8f7]">
-      <div className="max-w-md px-8 text-center">
-
-        <div className="relative mx-auto flex h-28 w-28 items-center justify-center rounded-[34px] bg-white text-teal-600 shadow-soft">
-
-          <div className="absolute -right-2 -top-2 h-7 w-7 rounded-full border-4 border-[#f4f8f7] bg-emerald-400" />
+    <div className="hidden min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden bg-[#f4f8f7] md:flex">
+      <div className="w-full max-w-md px-6 text-center">
+        <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-[30px] bg-white text-teal-600 shadow-soft sm:h-28 sm:w-28">
+          <span className="absolute -right-2 -top-2 h-7 w-7 rounded-full border-4 border-[#f4f8f7] bg-emerald-400" />
 
           <MessageCircle
-            size={45}
+            size={44}
             strokeWidth={1.6}
           />
 
@@ -47,7 +48,7 @@ function EmptyWorkspace() {
           </span>
         </div>
 
-        <h2 className="mt-8 font-display text-2xl font-extrabold tracking-tight text-slate-800">
+        <h2 className="mt-7 font-display text-xl font-extrabold tracking-tight text-slate-800 sm:mt-8 sm:text-2xl">
           Votre espace, vos conversations.
         </h2>
 
@@ -55,12 +56,59 @@ function EmptyWorkspace() {
           Choisissez une discussion dans la liste ou démarrez une nouvelle conversation pour envoyer votre premier message.
         </p>
 
-        <div className="mt-8 inline-flex items-center gap-2 rounded-full border border-white bg-white/80 px-4 py-2 text-xs font-semibold text-slate-500 shadow-sm">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
-          Messagerie sécurisée par connexion
+        <div className="mt-7 inline-flex max-w-full items-center gap-2 rounded-full border border-white bg-white/80 px-4 py-2 text-xs font-semibold text-slate-500 shadow-sm">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+          <span>Messagerie sécurisée par connexion</span>
         </div>
       </div>
     </div>
+  );
+}
+
+// ==========================================
+// CONNECTION PLACEHOLDER
+// ==========================================
+
+function ConnectionWorkspace({
+  onBack,
+  socketStatus
+}) {
+  const isConnecting = socketStatus === 'connecting';
+
+  return (
+    <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-hidden bg-[#0b141a] px-6 text-center text-white">
+      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#202c33] text-emerald-400">
+        {isConnecting ? (
+          <LoaderCircle
+            size={30}
+            className="animate-spin"
+          />
+        ) : (
+          <WifiOff size={30} />
+        )}
+      </div>
+
+      <h2 className="mt-5 text-lg font-extrabold">
+        {isConnecting
+          ? 'Connexion au serveur…'
+          : 'Connexion interrompue'}
+      </h2>
+
+      <p className="mt-2 max-w-xs text-sm leading-6 text-slate-400">
+        {isConnecting
+          ? 'Préparation de votre conversation. Veuillez patienter.'
+          : 'La messagerie attend la connexion au serveur.'}
+      </p>
+
+      <button
+        type="button"
+        onClick={onBack}
+        className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-emerald-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-400 active:scale-95"
+      >
+        <ArrowLeft size={16} />
+        Retour aux conversations
+      </button>
+    </section>
   );
 }
 
@@ -84,20 +132,31 @@ function IncomingCallNotification({
   const isVideo = call.callType === 'video';
 
   return (
-    <div className="fixed right-4 top-4 z-[110] w-[min(360px,calc(100vw-32px))] animate-fade-in">
-
+    <div
+      className="fixed left-3 right-3 top-3 z-[110] w-auto animate-fade-in sm:left-auto sm:right-4 sm:top-4 sm:w-[min(360px,calc(100vw-32px))]"
+      style={{
+        top: 'max(12px, env(safe-area-inset-top))'
+      }}
+    >
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full items-center gap-3 rounded-2xl border border-emerald-400/20 bg-[#17252b]/95 p-4 text-left text-white shadow-[0_15px_55px_rgba(0,0,0,0.4)] backdrop-blur-xl transition hover:bg-[#20343b] active:scale-[0.98]"
+        className="
+          flex min-h-[76px] w-full min-w-0
+          items-center gap-3 rounded-2xl
+          border border-emerald-400/20
+          bg-[#17252b]/95 p-3 text-left
+          text-white shadow-[0_15px_55px_rgba(0,0,0,0.4)]
+          backdrop-blur-xl transition
+          hover:bg-[#20343b] active:scale-[0.98]
+          sm:p-4
+        "
       >
-
-        <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
-
+        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400 sm:h-12 sm:w-12">
           {isVideo ? (
-            <Video size={22} />
+            <Video size={21} />
           ) : (
-            <PhoneIncoming size={22} />
+            <PhoneIncoming size={21} />
           )}
 
           <span className="absolute -right-1 -top-1 h-3 w-3 animate-pulse rounded-full border-2 border-[#17252b] bg-emerald-400" />
@@ -163,13 +222,11 @@ function AppShell() {
 
   const activeCallRef = useRef(null);
 
-  // Shared Web Audio context.
-  // Used by CallOverlay for outgoing ringback
-  // and incoming ringtone.
+  // Shared audio context for call ringtones.
   const ringtoneContextRef = useRef(null);
 
   // ========================================
-  // AUDIO CONTEXT INITIALIZATION
+  // AUDIO CONTEXT
   // ========================================
 
   const unlockRingtoneAudio = useCallback(() => {
@@ -192,7 +249,6 @@ function AppShell() {
     try {
       let context = ringtoneContextRef.current;
 
-      // Create the context only once.
       if (!context || context.state === 'closed') {
         context = new AudioContextClass();
 
@@ -203,7 +259,6 @@ function AppShell() {
         );
       }
 
-      // Resume when browser suspended it.
       if (context.state === 'suspended') {
         context.resume().catch(error => {
           console.warn(
@@ -214,7 +269,6 @@ function AppShell() {
       }
 
       return context;
-
     } catch (error) {
       console.error(
         '[CALL AUDIO] Initialization error:',
@@ -271,8 +325,6 @@ function AppShell() {
         true
       );
 
-      // Close the shared audio context when
-      // the authenticated application unmounts.
       const context = ringtoneContextRef.current;
 
       ringtoneContextRef.current = null;
@@ -313,16 +365,6 @@ function AppShell() {
   }, []);
 
   // ========================================
-  // UPDATE ACTIVE CALL
-  // ========================================
-
-  const updateActiveCall = useCallback(nextCall => {
-    activeCallRef.current = nextCall;
-
-    setActiveCall(nextCall);
-  }, []);
-
-  // ========================================
   // CLOSE ACTIVE CALL
   // ========================================
 
@@ -336,21 +378,16 @@ function AppShell() {
 
   // ========================================
   // SOCKET INITIALIZATION
-  // GLOBAL SOCKET LISTENERS
   // ========================================
 
   useEffect(() => {
     mountedRef.current = true;
 
     let active = true;
-
     let client = null;
-
-    // Store handlers for precise cleanup.
     let handlers = null;
 
     const initialize = () => {
-      // Load conversations.
       refreshConversations().catch(error => {
         console.error(
           '[APP] Load conversations:',
@@ -358,7 +395,6 @@ function AppShell() {
         );
       });
 
-      // Authentication token.
       const token = localStorage.getItem(
         'novachat_token'
       );
@@ -368,10 +404,11 @@ function AppShell() {
           '[SOCKET] Authentication token not found.'
         );
 
+        setSocketStatus('disconnected');
+
         return;
       }
 
-      // Create Socket.IO connection.
       client = createSocket(token);
 
       socketRef.current = client;
@@ -387,7 +424,7 @@ function AppShell() {
       }
 
       // ======================================
-      // SOCKET CONNECT
+      // CONNECT
       // ======================================
 
       const handleConnect = () => {
@@ -400,7 +437,6 @@ function AppShell() {
 
         setSocketStatus('connected');
 
-        // Refresh conversations after reconnect.
         refreshConversations().catch(error => {
           console.error(
             '[SOCKET] Refresh after reconnect:',
@@ -410,7 +446,7 @@ function AppShell() {
       };
 
       // ======================================
-      // SOCKET DISCONNECT
+      // DISCONNECT
       // ======================================
 
       const handleDisconnect = reason => {
@@ -425,7 +461,7 @@ function AppShell() {
       };
 
       // ======================================
-      // SOCKET ERROR
+      // CONNECTION ERROR
       // ======================================
 
       const handleConnectError = error => {
@@ -469,7 +505,6 @@ function AppShell() {
 
       // ======================================
       // INCOMING CALL
-      // GLOBAL CALL RECEIVER
       // ======================================
 
       const handleIncomingCall = payload => {
@@ -482,7 +517,7 @@ function AppShell() {
 
         const currentCall = activeCallRef.current;
 
-        // Ignore duplicate event for the same call.
+        // Ignore duplicate event.
         if (
           currentCall &&
           currentCall.callId &&
@@ -495,8 +530,7 @@ function AppShell() {
           return;
         }
 
-        // If another call is already active,
-        // reject the new incoming call.
+        // Reject another call while one is active.
         if (currentCall) {
           console.warn(
             '[CALL] Another call is already active.'
@@ -515,8 +549,6 @@ function AppShell() {
           mode: 'incoming'
         };
 
-        // Set ref immediately to prevent
-        // duplicate simultaneous calls.
         activeCallRef.current = incomingCall;
 
         setActiveCall(incomingCall);
@@ -525,7 +557,7 @@ function AppShell() {
       };
 
       // ======================================
-      // REGISTER SOCKET LISTENERS
+      // REGISTER LISTENERS
       // ======================================
 
       handlers = {
@@ -554,7 +586,6 @@ function AppShell() {
 
       client.on('call:incoming', handleIncomingCall);
 
-      // Handle already established connection.
       if (client.connected) {
         handleConnect();
       }
@@ -572,7 +603,10 @@ function AppShell() {
       mountedRef.current = false;
 
       if (client && handlers) {
-        client.off('connect', handlers.handleConnect);
+        client.off(
+          'connect',
+          handlers.handleConnect
+        );
 
         client.off(
           'disconnect',
@@ -623,11 +657,10 @@ function AppShell() {
     socket.emit('conversation:join', {
       conversationId: activeId
     });
-
   }, [socket, activeId]);
 
   // ==========================================
-  // CURRENT CONVERSATION
+  // ACTIVE CONVERSATION
   // ==========================================
 
   const activeConversation = useMemo(() => {
@@ -687,7 +720,6 @@ function AppShell() {
       return;
     }
 
-    // Prevent multiple simultaneous calls.
     if (activeCallRef.current) {
       console.warn(
         '[CALL] Another call is already active.'
@@ -696,24 +728,17 @@ function AppShell() {
       return;
     }
 
-    // IMPORTANT:
-    // Unlock the AudioContext directly from the
-    // user's call button interaction.
+    // Unlock audio directly from the user action.
     unlockRingtoneAudio();
 
     const outgoingCall = {
       mode: 'outgoing',
-
       callType,
-
       conversationId: conversation.id,
-
       targetUserId: conversation.otherUser.id,
-
       targetUser: conversation.otherUser
     };
 
-    // Update ref synchronously.
     activeCallRef.current = outgoingCall;
 
     setActiveCall(outgoingCall);
@@ -723,7 +748,6 @@ function AppShell() {
     console.log(
       `[CALL] Starting outgoing ${callType} call.`
     );
-
   }, [unlockRingtoneAudio]);
 
   // ==========================================
@@ -754,7 +778,6 @@ function AppShell() {
   const doLogout = useCallback(() => {
     const client = socketRef.current;
 
-    // End current outgoing/incoming call if possible.
     const currentCall = activeCallRef.current;
 
     if (
@@ -790,8 +813,6 @@ function AppShell() {
 
   const openIncomingCall = useCallback(() => {
     setShowIncomingCall(false);
-
-    // The global CallOverlay remains visible.
   }, []);
 
   // ==========================================
@@ -799,16 +820,35 @@ function AppShell() {
   // ==========================================
 
   return (
-    <main className="relative h-[100dvh] min-h-[500px] overflow-hidden bg-[#0f4c2e] p-0 md:p-3 lg:p-4">
-
-      {/* ==================================== */}
+    <main
+      className="
+        relative isolate
+        h-[100dvh] min-h-0
+        w-full min-w-0 max-w-full
+        overflow-hidden overscroll-none
+        bg-[#0f4c2e] p-0
+        md:p-3 lg:p-4
+      "
+      style={{
+        height: '100dvh',
+        width: '100%',
+        maxWidth: '100vw',
+        overflowX: 'clip'
+      }}
+    >
       {/* MAIN APPLICATION */}
-      {/* ==================================== */}
-
-      <div className="mx-auto flex h-full max-w-[1600px] overflow-hidden bg-white md:rounded-[15px] md:shadow-[0_20px_75px_rgba(20,55,63,.1)]">
-
+      <div
+        className="
+          mx-auto flex
+          h-full min-h-0
+          w-full min-w-0 max-w-[1600px]
+          overflow-hidden
+          bg-white
+          md:rounded-[15px]
+          md:shadow-[0_20px_75px_rgba(20,55,63,.1)]
+        "
+      >
         {/* SIDEBAR */}
-
         <Sidebar
           user={user}
           conversations={conversations}
@@ -820,53 +860,61 @@ function AppShell() {
           mobileHidden={Boolean(activeConversation)}
         />
 
-        {/* ACTIVE CHAT OR EMPTY WORKSPACE */}
-
-        {activeConversation && socket ? (
-          <div className="flex min-w-0 flex-1">
-            <ChatWindow
-              key={activeConversation.id}
-              conversation={activeConversation}
-              socket={socket}
-              presence={presence}
+        {/* CHAT OR EMPTY WORKSPACE */}
+        {activeConversation ? (
+          socket ? (
+            <div className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden">
+              <ChatWindow
+                key={activeConversation.id}
+                conversation={activeConversation}
+                socket={socket}
+                presence={presence}
+                onBack={() => setActiveId(null)}
+                onStartCall={startCall}
+              />
+            </div>
+          ) : (
+            <ConnectionWorkspace
               onBack={() => setActiveId(null)}
-              onStartCall={startCall}
+              socketStatus={socketStatus}
             />
-          </div>
+          )
         ) : (
           <EmptyWorkspace />
         )}
-
       </div>
 
-      {/* ==================================== */}
-      {/* SOCKET STATUS */}
-      {/* ==================================== */}
-
+      {/* SOCKET STATUS - DESKTOP */}
       <div
-        className={`fixed bottom-20 right-5 z-30 hidden items-center gap-2 rounded-full border border-white bg-white/90 px-3 py-2 text-[10px] font-bold shadow-lg backdrop-blur sm:flex ${
-          socketStatus === 'connected'
-            ? 'text-emerald-700'
-            : 'text-amber-700'
-        }`}
-      >
-        <span
-          className={`h-2 w-2 rounded-full ${
+        className={`
+          fixed bottom-5 right-5 z-30
+          hidden items-center gap-2
+          rounded-full border border-white
+          bg-white/90 px-3 py-2
+          text-[10px] font-bold shadow-lg
+          backdrop-blur sm:flex
+          ${
             socketStatus === 'connected'
-              ? 'bg-emerald-500'
-              : 'bg-amber-500'
-          }`}
-        />
+              ? 'text-emerald-700'
+              : 'text-amber-700'
+          }
+        `}
+      >
+        {socketStatus === 'connected' ? (
+          <Wifi size={13} />
+        ) : (
+          <LoaderCircle
+            size={13}
+            className="animate-spin"
+          />
+        )}
 
         {socketStatus === 'connected'
           ? 'CONNECTÉ'
           : 'RECONNEXION…'}
       </div>
 
-      {/* ==================================== */}
-      {/* GLOBAL INCOMING CALL NOTIFICATION */}
-      {/* ==================================== */}
-
+      {/* INCOMING CALL NOTIFICATION */}
       {activeCall?.mode === 'incoming' &&
         showIncomingCall && (
           <IncomingCallNotification
@@ -875,10 +923,7 @@ function AppShell() {
           />
         )}
 
-      {/* ==================================== */}
       {/* GLOBAL CALL OVERLAY */}
-      {/* ==================================== */}
-
       {activeCall && socket && (
         <CallOverlay
           key={
@@ -891,7 +936,6 @@ function AppShell() {
           ringtoneContext={ringtoneContextRef.current}
         />
       )}
-
     </main>
   );
 }
@@ -905,11 +949,16 @@ export default function App() {
 
   if (checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f0f6f5]">
-
-        <div className="flex items-center gap-3 rounded-2xl bg-white px-5 py-4 shadow-soft">
-
-          <span className="h-8 w-8 animate-pulse rounded-xl bg-teal-100" />
+      <div
+        className="
+          flex h-[100dvh] min-h-0
+          w-full max-w-full
+          items-center justify-center
+          overflow-hidden bg-[#f0f6f5]
+        "
+      >
+        <div className="flex max-w-[90vw] items-center gap-3 rounded-2xl bg-white px-5 py-4 shadow-soft">
+          <span className="h-8 w-8 shrink-0 animate-pulse rounded-xl bg-teal-100" />
 
           <span className="text-sm font-bold text-slate-500">
             Ouverture de NovaChat…

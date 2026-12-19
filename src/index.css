@@ -2,34 +2,794 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { font-family: 'DM Sans', sans-serif; color: #172a33; background: #edf3f4; font-synthesis: none; text-rendering: optimizeLegibility; }
-* { box-sizing: border-box; }
-html, body, #root { min-height: 100%; width: 100%; margin: 0; }
-body { min-width: 320px; min-height: 100vh; }
-button, input, textarea { font: inherit; }
-button { -webkit-tap-highlight-color: transparent; }
-::selection { background: #b8eee7; color: #073c3b; }
-* { scrollbar-width: thin; scrollbar-color: #cbd8da transparent; }
-::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-thumb { background: #cbd8da; border-radius: 20px; }
+/* =========================================
+   GLOBAL RESET
+========================================= */
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #172a33;
+  background: #edf3f4;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+html {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+#root {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+img,
+video,
+canvas,
+iframe {
+  max-width: 100%;
+}
+
+img {
+  display: block;
+}
+
+::selection {
+  background: #b8eee7;
+  color: #073c3b;
+}
+
+/* =========================================
+   SCROLLBARS
+========================================= */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd8da transparent;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd8da;
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* =========================================
+   COMPONENT UTILITIES
+========================================= */
 
 @layer components {
-  .icon-button { @apply inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-40; }
-  .primary-button { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-mint px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-700 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50; }
-  .field { @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10; }
-  .surface { @apply rounded-2xl border border-white/80 bg-white shadow-soft; }
+  .icon-button {
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center
+    rounded-xl text-slate-500 transition
+    hover:bg-slate-100 hover:text-slate-800
+    disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .primary-button {
+    @apply inline-flex min-h-10 items-center justify-center gap-2
+    rounded-xl bg-mint px-4 py-2.5 text-sm font-bold
+    text-white shadow-sm transition hover:bg-teal-700
+    active:scale-[.98]
+    disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .field {
+    @apply w-full min-w-0 rounded-xl border border-slate-200
+    bg-white px-4 py-3 text-sm outline-none transition
+    placeholder:text-slate-400 focus:border-teal-500
+    focus:ring-4 focus:ring-teal-500/10;
+  }
+
+  .surface {
+    @apply rounded-2xl border border-white/80
+    bg-white shadow-soft;
+  }
 }
+
+/* =========================================
+   APPLICATION SHELL
+========================================= */
+
+.novachat-app-shell {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.novachat-app-frame {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  margin-inline: auto;
+}
+
+/* =========================================
+   SIDEBAR
+========================================= */
+
+.novachat-sidebar {
+  flex: 0 0 380px;
+  width: 380px;
+  max-width: 420px;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.novachat-sidebar > * {
+  min-width: 0;
+}
+
+/* =========================================
+   CHAT WINDOW
+========================================= */
+
+.novachat-chat-window {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.novachat-chat-window header {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.novachat-chat-window .chat-wallpaper {
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* =========================================
+   CHAT WALLPAPER
+========================================= */
 
 .chat-wallpaper {
   background-color: #f4f7f7;
-  background-image: radial-gradient(rgba(13,148,136,.08) .75px, transparent .75px);
+  background-image:
+    radial-gradient(
+      rgba(13, 148, 136, .08) .75px,
+      transparent .75px
+    );
   background-size: 19px 19px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
-.message-enter { animation: messageIn .18s ease-out; }
-@keyframes messageIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-.pulse-dot { animation: pulseDot 1.6s ease-in-out infinite; }
-@keyframes pulseDot { 50% { opacity: .35; transform: scale(.86); } }
+
+/* =========================================
+   MESSAGE BUBBLES
+========================================= */
+
+.novachat-message-bubble {
+  max-width: min(82%, 560px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.novachat-message-bubble img,
+.novachat-message-bubble video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.novachat-message-bubble audio {
+  width: 100%;
+  max-width: 280px;
+}
+
+.novachat-message-bubble a {
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   COMPOSER
+========================================= */
+
+.novachat-composer {
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.novachat-composer textarea,
+.novachat-composer input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.novachat-composer button {
+  flex-shrink: 0;
+}
+
+/* =========================================
+   CALL OVERLAY
+========================================= */
+
+.novachat-call-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.novachat-call-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 1100px);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.novachat-call-panel video {
+  max-width: 100%;
+  object-fit: cover;
+}
+
+.novachat-call-panel button {
+  flex-shrink: 0;
+}
+
+/* =========================================
+   GROUP CONFERENCE
+========================================= */
+
+.novachat-group-conference {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: #0b141a;
+}
+
+.novachat-group-conference iframe {
+  display: block;
+  flex: 1 1 0%;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+}
+
+/* =========================================
+   ANIMATIONS
+========================================= */
+
+.message-enter {
+  animation: messageIn .18s ease-out;
+}
+
+@keyframes messageIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pulse-dot {
+  animation: pulseDot 1.6s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  50% {
+    opacity: .35;
+    transform: scale(.86);
+  }
+}
+
+/* =========================================
+   SAFE AREAS
+========================================= */
+
+.mobile-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* =========================================
+   TABLETS
+========================================= */
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .novachat-sidebar {
+    flex-basis: 320px;
+    width: 320px;
+  }
+
+  .novachat-chat-window {
+    flex: 1 1 0%;
+  }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
 
 @media (max-width: 767px) {
-  .mobile-safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .novachat-app-shell {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .novachat-app-frame {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .novachat-sidebar {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .novachat-chat-window {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    border-radius: 0;
+  }
+
+  .novachat-chat-window header {
+    min-height: 56px;
+    height: auto;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .novachat-chat-window .chat-wallpaper {
+    padding: 12px 10px;
+  }
+
+  .novachat-message-bubble {
+    max-width: 88%;
+  }
+
+  .novachat-composer {
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-bottom:
+      calc(env(safe-area-inset-bottom) + 6px);
+  }
+
+  .novachat-call-backdrop {
+    align-items: stretch;
+    justify-content: stretch;
+    padding: 0;
+  }
+
+  .novachat-call-panel {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  .novachat-call-panel video {
+    max-height: 100%;
+  }
+
+  .novachat-group-conference {
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .mobile-safe-bottom {
+    padding-bottom:
+      env(safe-area-inset-bottom);
+  }
+}
+
+/* =========================================
+   SMALL PHONES
+========================================= */
+
+@media (max-width: 380px) {
+  .novachat-chat-window header {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+
+  .novachat-chat-window .chat-wallpaper {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+
+  .novachat-message-bubble {
+    max-width: 92%;
+  }
+
+  .novachat-composer {
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+}
+
+/* =========================================
+   LANDSCAPE MOBILE
+========================================= */
+
+@media (max-width: 767px) and (orientation: landscape) {
+  .novachat-call-panel {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
+
+/* =========================================
+   REDUCE MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+/* ==========================================
+   NOVACHAT - MOBILE APP LAYOUT
+========================================== */
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  min-width: 320px;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  height: 100dvh;
+  overscroll-behavior-x: none;
+}
+
+#root {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+img,
+video,
+iframe {
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  /* Prevent horizontal scrolling */
+  html,
+  body,
+  #root {
+    overflow-x: clip !important;
+  }
+
+  /* Full-screen mobile workspace */
+  #root > * {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Smooth vertical scrolling only inside content areas */
+  .chat-wallpaper,
+  .overflow-y-auto {
+    overscroll-behavior-x: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Respect iPhone safe area */
+  .mobile-safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* ==========================================
+   FACETIME / MESSENGER STYLE CALL
+========================================== */
+
+/*
+  These classes are added to CallOverlay.jsx.
+  Desktop keeps the existing dialog layout.
+*/
+
+@media (max-width: 767px) {
+  .novachat-call-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 200 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border-radius: 0 !important;
+    background: #05090d !important;
+    backdrop-filter: none !important;
+  }
+
+  .novachat-call-shell {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Transparent top controls */
+  .novachat-call-topbar {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 35 !important;
+    min-height: 68px !important;
+    padding:
+      calc(env(safe-area-inset-top) + 12px)
+      14px
+      12px !important;
+    border: 0 !important;
+    background:
+      linear-gradient(
+        180deg,
+        rgba(0, 0, 0, .65) 0%,
+        rgba(0, 0, 0, .20) 75%,
+        transparent 100%
+      ) !important;
+    backdrop-filter: none !important;
+  }
+
+  /* Full-screen remote video stage */
+  .novachat-call-stage {
+    position: relative !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #05090d !important;
+  }
+
+  .novachat-call-remote-stage {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+    background: #090e13 !important;
+    box-shadow: none !important;
+  }
+
+  .novachat-call-remote-stage > video {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    object-fit: cover !important;
+    object-position: center !important;
+  }
+
+  /* Floating local camera preview */
+  .novachat-call-pip {
+    position: absolute !important;
+    top: calc(env(safe-area-inset-top) + 82px) !important;
+    right: 14px !important;
+    bottom: auto !important;
+    z-index: 30 !important;
+    width: 104px !important;
+    height: 148px !important;
+    border: 1.5px solid rgba(255, 255, 255, .35) !important;
+    border-radius: 18px !important;
+    background: #172027 !important;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .45) !important;
+  }
+
+  .novachat-call-pip video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    border-radius: inherit !important;
+  }
+
+  /* Bottom floating call controls */
+  .novachat-call-controls {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    z-index: 40 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 17px !important;
+    min-height: 108px !important;
+    padding:
+      18px
+      16px
+      calc(env(safe-area-inset-bottom) + 22px) !important;
+    border: 0 !important;
+    background:
+      linear-gradient(
+        0deg,
+        rgba(0, 0, 0, .82) 0%,
+        rgba(0, 0, 0, .55) 55%,
+        transparent 100%
+      ) !important;
+    backdrop-filter: none !important;
+  }
+
+  .novachat-call-controls button {
+    display: inline-flex !important;
+    flex-shrink: 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .novachat-call-controls button:active {
+    transform: scale(.92);
+  }
+
+  /* Keep error visible above the controls */
+  .novachat-call-error {
+    position: absolute !important;
+    top: calc(env(safe-area-inset-top) + 72px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    z-index: 38 !important;
+    margin: 0 !important;
+  }
+}
+
+/* Very small phones */
+@media (max-width: 360px) {
+  .novachat-call-pip {
+    width: 88px !important;
+    height: 128px !important;
+    right: 10px !important;
+  }
+
+  .novachat-call-controls {
+    gap: 12px !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+}
+
+/* Landscape phones */
+@media (max-width: 767px) and (orientation: landscape) {
+  .novachat-call-pip {
+    top: calc(env(safe-area-inset-top) + 58px) !important;
+    width: 82px !important;
+    height: 112px !important;
+  }
+
+  .novachat-call-controls {
+    min-height: 80px !important;
+    padding-top: 10px !important;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 10px) !important;
+  }
 }

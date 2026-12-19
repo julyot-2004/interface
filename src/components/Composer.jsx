@@ -245,11 +245,11 @@ export default function Composer({
   };
 
   return (
-    <div className="relative z-30 bg-[#202c33] px-2.5 pb-[calc(env(safe-area-inset-bottom)+0.6rem)] pt-2 sm:px-5 sm:pb-3">
+    <div className="relative z-30 w-full min-w-0 max-w-full shrink-0 border-t border-white/[0.04] bg-[#202c33] px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 sm:px-5 sm:pb-3">
 
       {/* REPLY / EDIT PREVIEW */}
       {(reply || editing) && (
-        <div className="mb-2 flex items-center gap-2 rounded-xl bg-[#111b21] px-3 py-2 border-l-4 border-emerald-500">
+        <div className="mb-2 flex min-w-0 items-center gap-2 overflow-hidden rounded-xl border-l-4 border-emerald-500 bg-[#111b21] px-2.5 py-2 sm:px-3">
 
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
             {editing ? <Pencil size={14} /> : <Reply size={14} />}
@@ -272,7 +272,7 @@ export default function Composer({
           <button
             type="button"
             onClick={cancelContext}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400 active:scale-95"
             title="Annuler"
           >
             <X size={15} />
@@ -282,7 +282,7 @@ export default function Composer({
 
       {/* FILE PREVIEW */}
       {file && (
-        <div className="mb-2 flex items-center gap-2 rounded-xl bg-[#111b21] px-3 py-2">
+        <div className="mb-2 flex min-w-0 items-center gap-2 overflow-hidden rounded-xl bg-[#111b21] px-2.5 py-2 sm:px-3">
 
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
             {file.type.startsWith('image/') ? (
@@ -306,7 +306,7 @@ export default function Composer({
           <button
             type="button"
             onClick={removeFile}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-rose-500/20 hover:text-rose-400 active:scale-95"
             title="Supprimer le fichier"
           >
             <Trash2 size={14} />
@@ -316,23 +316,23 @@ export default function Composer({
 
       {/* FORM ERROR */}
       {formError && (
-        <p className="mb-2 flex items-center gap-2 rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-300 ring-1 ring-rose-500/30">
+        <p role="alert" className="mb-2 flex min-w-0 items-start gap-2 rounded-lg bg-rose-500/15 px-3 py-2 text-xs font-semibold leading-5 text-rose-300 ring-1 ring-rose-500/30">
           <X size={14} />
           {formError}
         </p>
       )}
 
       {/* COMPOSER FORM STYLE WHATSAPP */}
-      <form onSubmit={submit} className="flex items-end gap-2">
+      <form onSubmit={submit} className="flex w-full min-w-0 items-end gap-1.5 sm:gap-2">
 
-        <div className="flex flex-1 items-end gap-1.5 rounded-3xl bg-[#2a3942] px-2 py-1.5">
+        <div className="flex min-h-12 min-w-0 flex-1 items-end gap-0.5 rounded-3xl bg-[#2a3942] px-1.5 py-1 sm:gap-1.5 sm:px-2 sm:py-1.5">
 
           {/* EMOJI */}
-          <div ref={emojiWrapperRef} className="relative">
+          <div ref={emojiWrapperRef} className="relative shrink-0">
             <button
               type="button"
               disabled={disabled || busy || Boolean(editing)}
-              className={`flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95 disabled:opacity-40 ${
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-95 disabled:opacity-40 ${
                 emojiOpen
                   ? 'bg-white/10 text-emerald-400'
                   : 'text-slate-400 hover:text-white'
@@ -348,13 +348,13 @@ export default function Composer({
             </button>
 
             {emojiOpen && (
-              <div className="absolute bottom-12 left-0 z-[90] w-[min(340px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-white/10 bg-[#111b21] shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-150">
+              <div className="absolute bottom-[calc(100%+8px)] left-0 z-[90] w-[min(340px,calc(100vw-16px))] max-w-[calc(100vw-16px)] overflow-hidden rounded-2xl border border-white/10 bg-[#111b21] shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-150">
                 <div className="flex items-center justify-between border-b border-white/5 bg-[#202c33] px-3 py-2">
                   <p className="text-xs font-bold text-white">Emojis</p>
                   <button
                     type="button"
                     onClick={() => setEmojiOpen(false)}
-                    className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 hover:bg-white/10 hover:text-white"
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 hover:bg-white/10 hover:text-white active:scale-95"
                     aria-label="Fermer les emojis"
                   >
                     <X size={14} />
@@ -364,8 +364,8 @@ export default function Composer({
                 <EmojiPicker
                   onEmojiClick={insertEmoji}
                   colorScheme="dark"
-                  width={320}
-                  height={360}
+                  width="100%"
+                  height={320}
                   previewConfig={{ showPreview: false }}
                   searchPlaceholder="Rechercher un emoji..."
                   lazyLoadEmojis
@@ -375,11 +375,11 @@ export default function Composer({
           </div>
 
           {/* ATTACH */}
-          <div ref={attachWrapperRef} className="relative">
+          <div ref={attachWrapperRef} className="relative shrink-0">
             <button
               type="button"
               disabled={disabled || busy || Boolean(editing)}
-              className={`flex h-9 w-9 items-center justify-center rounded-full transition active:scale-95 disabled:opacity-40 ${
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-95 disabled:opacity-40 ${
                 attachOpen
                   ? 'bg-white/10 text-emerald-400'
                   : 'text-slate-400 hover:text-white'
@@ -395,7 +395,7 @@ export default function Composer({
             </button>
 
             {attachOpen && (
-              <div className="absolute bottom-12 left-0 z-[80] w-52 overflow-hidden rounded-2xl border border-white/10 bg-[#111b21] p-2 shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-150">
+              <div className="absolute bottom-[calc(100%+8px)] left-0 z-[80] w-52 max-w-[calc(100vw-24px)] overflow-hidden rounded-2xl border border-white/10 bg-[#111b21] p-2 shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-150">
                 <p className="px-3 pb-2 pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                   Pièces jointes
                 </p>
@@ -403,7 +403,7 @@ export default function Composer({
                 <button
                   type="button"
                   onClick={() => chooseFile('image/*,video/*')}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-200 transition hover:bg-white/5"
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:bg-white/10"
                 >
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
                     <ImageIcon size={16} />
@@ -416,7 +416,7 @@ export default function Composer({
                   onClick={() =>
                     chooseFile('.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.rar')
                   }
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-200 transition hover:bg-white/5"
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:bg-white/10"
                 >
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400">
                     <FileText size={16} />
@@ -427,7 +427,7 @@ export default function Composer({
                 <button
                   type="button"
                   onClick={() => chooseFile('audio/*')}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-200 transition hover:bg-white/5"
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-200 transition hover:bg-white/5 active:bg-white/10"
                 >
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/15 text-rose-400">
                     <Mic size={16} />
@@ -455,7 +455,7 @@ export default function Composer({
               editing ? 'Modifier le message...' : 'Entrez un message'
             }
             disabled={disabled || busy}
-            className="max-h-32 min-h-[38px] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-1 py-2 text-[14px] leading-5 text-slate-100 outline-none placeholder:text-slate-400 disabled:opacity-60"
+            className="max-h-32 min-h-10 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-1.5 py-2 text-[16px] leading-5 text-slate-100 outline-none placeholder:text-slate-400 disabled:opacity-60 sm:text-sm"
           />
         </div>
 
@@ -476,7 +476,7 @@ export default function Composer({
             (!editing && !text.trim() && !file) ||
             (editing && !text.trim())
           }
-          className="mb-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 active:scale-95 disabled:cursor-not-allowed disabled:bg-[#2a3942] disabled:text-slate-500 disabled:shadow-none"
+          className="mb-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 active:scale-95 disabled:cursor-not-allowed disabled:bg-[#2a3942] disabled:text-slate-500 disabled:shadow-none sm:h-11 sm:w-11"
           title={editing ? 'Enregistrer' : 'Envoyer'}
           aria-label={editing ? 'Enregistrer' : 'Envoyer'}
         >

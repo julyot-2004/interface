@@ -1766,9 +1766,33 @@ export default function CallOverlay({
   // RENDER
   // ========================================
 
+  const participantName =
+    participant?.display_name ||
+    participant?.username ||
+    'Contact';
+
+  const connectionTone =
+    isConnected
+      ? 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/25'
+      : status === 'error' || status === 'ended'
+        ? 'bg-rose-500/15 text-rose-300 ring-rose-400/25'
+        : 'bg-white/10 text-white ring-white/15';
+
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-6"
+      className="
+        fixed inset-0 z-[120]
+        flex items-center justify-center
+        overflow-hidden bg-black p-0
+        sm:bg-black/80 sm:p-4
+        md:backdrop-blur-md
+      "
+      style={{
+        height: '100dvh',
+        width: '100vw',
+        maxWidth: '100vw',
+        overscrollBehavior: 'none'
+      }}
       role="dialog"
       aria-modal="true"
       aria-label={
@@ -1777,72 +1801,205 @@ export default function CallOverlay({
           : 'Appel en cours'
       }
     >
-      <div className="relative flex h-[min(760px,94vh)] w-full max-w-4xl flex-col overflow-hidden rounded-[32px] bg-[#0b141a] text-slate-100 shadow-[0_30px_100px_-20px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
+      <div
+        className="
+          relative flex
+          h-[100dvh] min-h-0
+          w-full max-w-5xl
+          flex-col overflow-hidden
+          bg-[#070b10] text-white
+          sm:h-[min(820px,92svh)]
+          sm:rounded-[28px]
+          sm:ring-1 sm:ring-white/10
+          sm:shadow-[0_30px_100px_-20px_rgba(0,0,0,0.9)]
+        "
+      >
+        {/* ====================================
+            REMOTE VIDEO / BACKGROUND STAGE
+        ==================================== */}
 
-        {/* AMBIENT GLOWS */}
+        <div className="absolute inset-0 z-0 overflow-hidden bg-[#080d13]">
+          {hasRemoteVideo ? (
+            <video
+              ref={remoteVideoRef}
+              autoPlay
+              playsInline
+              muted
+              className="
+                absolute inset-0
+                h-full w-full max-w-none
+                object-cover object-center
+                sm:object-contain
+                md:object-cover
+              "
+            />
+          ) : (
+            <div className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_center,_#1a3033_0%,_#0c171c_48%,_#070b10_100%)] px-6 pb-32 pt-28 text-center">
+              <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/10 blur-3xl sm:h-96 sm:w-96" />
 
-        <div className="pointer-events-none absolute -top-32 left-1/4 h-80 w-80 rounded-full bg-emerald-500/15 blur-3xl" />
+              <div className="relative">
+                <span className="absolute -inset-4 rounded-full border border-emerald-400/10" />
+                <span className="absolute -inset-8 rounded-full border border-emerald-400/5" />
 
-        <div className="pointer-events-none absolute -bottom-32 right-1/4 h-80 w-80 rounded-full bg-teal-500/15 blur-3xl" />
+                {status === 'ringing' && (
+                  <span className="absolute -inset-5 animate-ping rounded-full bg-emerald-400/10" />
+                )}
 
-        {/* TOP BAR */}
+                <div className="relative flex h-28 w-28 items-center justify-center rounded-full border border-white/15 bg-white/10 shadow-2xl backdrop-blur-xl sm:h-36 sm:w-36">
+                  <Avatar
+                    user={participant}
+                    size="xl"
+                    ring
+                  />
+                </div>
+              </div>
 
-        <div className="relative z-10 flex items-center justify-between gap-2 border-b border-white/5 bg-[#202c33]/90 px-4 py-3.5 backdrop-blur-xl sm:px-7">
+              <h2 className="relative mt-7 max-w-[80vw] truncate font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                {participantName}
+              </h2>
 
-          <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-300">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
-              <Signal size={14} />
-            </span>
+              <p className="relative mt-2 text-sm font-medium text-white/60">
+                {callType === 'audio'
+                  ? 'Appel audio'
+                  : hasRemoteVideo
+                    ? 'Vidéo connectée'
+                    : 'En attente de la vidéo…'}
+              </p>
 
-            NovaChat · {callType === 'video' ? 'Visio' : 'Audio'}
+              <span
+                className={`
+                  relative mt-5 inline-flex items-center gap-2
+                  rounded-full px-4 py-2
+                  text-xs font-semibold ring-1 backdrop-blur-md
+                  ${connectionTone}
+                `}
+              >
+                {isConnected ? (
+                  <Wifi size={14} />
+                ) : status === 'error' || status === 'ended' ? (
+                  <AlertCircle size={14} />
+                ) : (
+                  <LoaderCircle
+                    size={14}
+                    className="animate-spin"
+                  />
+                )}
+
+                {statusLabel}
+              </span>
+
+              {isIncoming && status === 'ringing' && (
+                <p className="relative mt-5 text-sm font-semibold text-emerald-300">
+                  Vous recevez un appel…
+                </p>
+              )}
+
+              {!isIncoming && status === 'ringing' && (
+                <p className="relative mt-5 text-sm text-emerald-300">
+                  Appel en cours de sonnerie…
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Bottom video gradient for contrast */}
+          {hasRemoteVideo && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+          )}
+
+          {/* Top video gradient */}
+          {hasRemoteVideo && (
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-black/65 to-transparent" />
+          )}
+        </div>
+
+        {/* ====================================
+            TOP BAR
+        ==================================== */}
+
+        <header
+          className="
+            absolute inset-x-0 top-0 z-30
+            flex min-w-0 items-center justify-between gap-3
+            px-4 pb-5
+            pt-[calc(env(safe-area-inset-top)+14px)]
+            sm:px-6 sm:pt-5
+            sm:pb-4
+          "
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/25 text-white shadow-lg backdrop-blur-xl">
+              <Signal size={17} />
+            </div>
+
+            <div className="min-w-0">
+              <p className="max-w-[48vw] truncate text-sm font-extrabold text-white drop-shadow sm:max-w-xs">
+                {participantName}
+              </p>
+
+              <p className="mt-0.5 text-[11px] font-medium text-white/70">
+                NovaChat · {callType === 'video' ? 'Appel vidéo' : 'Appel audio'}
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-
+          <div className="flex shrink-0 items-center gap-2">
             {isIncoming &&
               notificationPermission === 'default' && (
                 <button
                   type="button"
                   onClick={enableCallNotifications}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1.5 text-[10px] font-bold text-emerald-400 ring-1 ring-emerald-500/20 transition hover:bg-emerald-500/20 sm:px-3"
-                  title="Activer les notifications de bureau"
+                  className="
+                    inline-flex h-9 w-9 items-center justify-center
+                    rounded-full border border-white/15
+                    bg-black/25 text-white
+                    shadow-lg backdrop-blur-xl
+                    transition hover:bg-white/15
+                    sm:h-auto sm:w-auto sm:gap-2
+                    sm:px-3 sm:py-2
+                  "
+                  title="Activer les notifications"
+                  aria-label="Activer les notifications"
                 >
-                  <Volume2 size={13} />
+                  <Volume2 size={15} />
 
-                  <span className="hidden sm:inline">
-                    Alerte bureau
+                  <span className="hidden text-xs font-bold sm:inline">
+                    Notifications
                   </span>
                 </button>
               )}
 
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold ring-1 ${
-                isConnected
-                  ? 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30'
-                  : status === 'error' || status === 'ended'
-                    ? 'bg-rose-500/15 text-rose-400 ring-rose-500/30'
-                    : 'bg-white/5 text-slate-300 ring-white/10'
-              }`}
+              className={`
+                inline-flex max-w-[118px] items-center
+                gap-1.5 rounded-full px-3 py-2
+                text-[10px] font-bold ring-1
+                shadow-lg backdrop-blur-xl sm:max-w-none
+                sm:text-[11px]
+                ${connectionTone}
+              `}
             >
               {isConnected ? (
-                <Wifi size={12} />
+                <Wifi size={12} className="shrink-0" />
               ) : status === 'error' || status === 'ended' ? (
-                <AlertCircle size={12} />
+                <AlertCircle size={12} className="shrink-0" />
               ) : (
                 <LoaderCircle
                   size={12}
-                  className="animate-spin"
+                  className="shrink-0 animate-spin"
                 />
               )}
 
-              {statusLabel}
+              <span className="truncate">
+                {statusLabel}
+              </span>
             </span>
           </div>
-        </div>
+        </header>
 
-        {/* REMOTE AUDIO
-            This element plays the remote audio track
-            for both audio and video calls. */}
+        {/* ====================================
+            REMOTE AUDIO
+        ==================================== */}
 
         <audio
           ref={remoteAudioRef}
@@ -1851,229 +2008,296 @@ export default function CallOverlay({
           className="hidden"
         />
 
-        {/* MAIN STAGE */}
+        {/* ====================================
+            LOCAL CAMERA PREVIEW / PICTURE IN PICTURE
+        ==================================== */}
 
-        <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center p-4">
-
-          <div className="absolute inset-3 overflow-hidden rounded-3xl bg-[#111b21] ring-1 ring-white/5 sm:inset-6">
-
-            <div
-              className="pointer-events-none absolute inset-0 opacity-40"
-              style={{
-                backgroundImage:
-                  'radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px)',
-                backgroundSize: '22px 22px'
-              }}
+        {callType === 'video' && localStream && (
+          <div
+            className="
+              absolute right-3 top-[calc(env(safe-area-inset-top)+82px)]
+              z-30 h-36 w-28
+              overflow-hidden rounded-[20px]
+              border border-white/30
+              bg-[#111b21]
+              shadow-[0_12px_40px_rgba(0,0,0,0.55)]
+              sm:right-6 sm:top-auto sm:bottom-28
+              sm:h-44 sm:w-32
+              md:h-48 md:w-36
+            "
+          >
+            <video
+              ref={localVideoRef}
+              autoPlay
+              muted
+              playsInline
+              className={`
+                h-full w-full
+                object-cover
+                transition-opacity
+                ${cameraOn ? 'opacity-100' : 'opacity-0'}
+              `}
             />
 
-            {/* REMOTE VIDEO */}
+            {!cameraOn && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#17252b]">
+                <Avatar
+                  user={{ display_name: 'Vous' }}
+                  size="lg"
+                />
 
-            {hasRemoteVideo ? (
-              <video
-                ref={remoteVideoRef}
-                autoPlay
-                playsInline
-                muted
-                className="relative h-full w-full object-cover"
-              />
-            ) : (
-              <div className="relative flex h-full flex-col items-center justify-center p-6 text-center">
-
-                <div className="relative">
-                  <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/20" />
-
-                  <Avatar
-                    user={participant}
-                    size="xl"
-                    ring
-                  />
-                </div>
-
-                <p className="mt-6 font-display text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-                  {participant?.display_name ||
-                    participant?.username ||
-                    'Contact'}
-                </p>
-
-                <p className="mt-1 text-xs font-medium text-slate-400">
-                  {callType === 'audio'
-                    ? 'Appel audio sécurisé'
-                    : 'En attente de la vidéo…'}
-                </p>
-
-                <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-slate-300 ring-1 ring-white/10">
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      isConnected
-                        ? 'bg-emerald-400'
-                        : 'animate-pulse bg-amber-400'
-                    }`}
-                  />
-
-                  {statusLabel}
+                <span className="text-[10px] font-semibold text-white/70">
+                  Caméra désactivée
                 </span>
-
-                {isIncoming && status === 'ringing' && (
-                  <p className="mt-4 text-xs font-semibold text-emerald-400">
-                    Vous recevez un appel…
-                  </p>
-                )}
-
-                {!isIncoming && status === 'ringing' && (
-                  <p className="mt-4 text-[11px] text-emerald-400">
-                    Tuut… Tuut… En attente de réponse…
-                  </p>
-                )}
               </div>
             )}
-          </div>
 
-          {/* LOCAL VIDEO PIP */}
-
-          {callType === 'video' && localStream && (
-            <div className="absolute bottom-6 right-6 z-20 h-28 w-40 overflow-hidden rounded-2xl border border-white/15 bg-[#111b21] shadow-[0_10px_40px_-10px_rgba(0,0,0,0.8)] sm:bottom-10 sm:right-10 sm:h-36 sm:w-52">
-
-              <video
-                ref={localVideoRef}
-                autoPlay
-                muted
-                playsInline
-                className={`h-full w-full object-cover transition-opacity ${
-                  cameraOn
-                    ? 'opacity-100'
-                    : 'opacity-0'
-                }`}
-              />
-
-              {!cameraOn && (
-                <div className="absolute inset-0 flex items-center justify-center bg-[#202c33]">
-                  <Avatar
-                    user={{ display_name: 'Vous' }}
-                    size="md"
-                  />
-                </div>
-              )}
-
-              <span className="pointer-events-none absolute bottom-1.5 left-2 rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
-                Vous
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* ERROR */}
-
-        {error && (
-          <div className="relative z-20 mx-5 mb-2 flex items-center justify-center gap-2 rounded-2xl bg-rose-500/15 px-4 py-2.5 text-center text-xs font-semibold text-rose-200 ring-1 ring-rose-500/30 sm:mx-8">
-            <AlertCircle
-              size={14}
-              className="shrink-0 text-rose-400"
-            />
-
-            {error}
+            <span className="pointer-events-none absolute bottom-2 left-2 rounded-full border border-white/10 bg-black/50 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur">
+              Vous
+            </span>
           </div>
         )}
 
-        {/* CONTROLS */}
+        {/* ====================================
+            ERROR MESSAGE
+        ==================================== */}
 
-        <div className="relative z-10 flex items-center justify-center gap-3 border-t border-white/5 bg-[#202c33]/90 px-5 py-5 backdrop-blur-xl sm:gap-4 sm:py-6">
+        {error && (
+          <div
+            className="
+              absolute inset-x-3
+              bottom-[calc(env(safe-area-inset-bottom)+116px)]
+              z-40 mx-auto flex max-w-xl
+              items-start justify-center gap-2
+              rounded-2xl border border-rose-400/25
+              bg-[#3a151b]/90 px-3 py-3
+              text-center text-xs font-semibold
+              leading-5 text-rose-100
+              shadow-xl backdrop-blur-xl
+              sm:bottom-28 sm:px-4
+            "
+            role="alert"
+          >
+            <AlertCircle
+              size={15}
+              className="mt-0.5 shrink-0 text-rose-300"
+            />
 
-          {/* INCOMING CALL CONTROLS */}
+            <span className="min-w-0 break-words">
+              {error}
+            </span>
+          </div>
+        )}
 
-          {isIncoming && !accepted ? (
-            <>
-              <button
-                type="button"
-                onClick={rejectCall}
-                className="flex h-14 w-14 items-center justify-center rounded-full bg-rose-500 text-white shadow-lg shadow-rose-900/40 transition hover:scale-105 hover:bg-rose-600 active:scale-95"
-                title="Refuser"
-                aria-label="Refuser l'appel"
-              >
-                <PhoneOff size={23} />
-              </button>
+        {/* ====================================
+            CALL CONTROLS
+        ==================================== */}
 
-              <button
-                type="button"
-                onClick={acceptCall}
-                className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-900/40 transition hover:scale-105 hover:bg-emerald-400 active:scale-95"
-                title="Accepter"
-                aria-label="Accepter l'appel"
-              >
-                <Phone size={23} />
-              </button>
-            </>
-          ) : (
-            <>
-              {/* MICROPHONE */}
+        <footer
+          className="
+            absolute inset-x-0 bottom-0 z-40
+            flex flex-col items-center justify-end
+            gap-3 px-4
+            pb-[calc(env(safe-area-inset-bottom)+22px)]
+            pt-16
+            bg-gradient-to-t
+            from-black/90 via-black/55 to-transparent
+            sm:pb-8 sm:pt-20
+          "
+        >
+          <div
+            className="
+              flex w-full max-w-md
+              items-start justify-center
+              gap-5 sm:gap-7
+            "
+          >
+            {/* INCOMING CALL */}
+            {isIncoming && !accepted ? (
+              <>
+                <div className="flex flex-1 flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={rejectCall}
+                    className="
+                      flex h-16 w-16 items-center justify-center
+                      rounded-full bg-[#f04452] text-white
+                      shadow-[0_8px_25px_rgba(240,68,82,0.35)]
+                      transition hover:bg-rose-600
+                      active:scale-90
+                      focus-visible:outline-none
+                      focus-visible:ring-4
+                      focus-visible:ring-rose-300/40
+                    "
+                    title="Refuser"
+                    aria-label="Refuser l'appel"
+                  >
+                    <PhoneOff size={25} />
+                  </button>
 
-              <button
-                type="button"
-                onClick={toggleMic}
-                disabled={!localStream}
-                className={`flex h-12 w-12 items-center justify-center rounded-full transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
-                  micOn
-                    ? 'bg-white/10 text-white hover:bg-white/20'
-                    : 'bg-rose-500 text-white shadow-lg shadow-rose-900/30'
-                }`}
-                title={
-                  micOn
-                    ? 'Couper le micro'
-                    : 'Activer le micro'
-                }
-              >
-                {micOn ? (
-                  <Mic size={20} />
-                ) : (
-                  <MicOff size={20} />
+                  <span className="text-[11px] font-semibold text-white/85">
+                    Refuser
+                  </span>
+                </div>
+
+                <div className="flex flex-1 flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={acceptCall}
+                    className="
+                      flex h-16 w-16 items-center justify-center
+                      rounded-full bg-[#20c768] text-white
+                      shadow-[0_8px_25px_rgba(32,199,104,0.35)]
+                      transition hover:bg-emerald-400
+                      active:scale-90
+                      focus-visible:outline-none
+                      focus-visible:ring-4
+                      focus-visible:ring-emerald-300/40
+                    "
+                    title="Accepter"
+                    aria-label="Accepter l'appel"
+                  >
+                    <Phone size={25} />
+                  </button>
+
+                  <span className="text-[11px] font-semibold text-white/85">
+                    Accepter
+                  </span>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* MICROPHONE */}
+                <div className="flex flex-1 flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={toggleMic}
+                    disabled={!localStream}
+                    className={`
+                      flex h-14 w-14 items-center justify-center
+                      rounded-full border border-white/10
+                      transition active:scale-90
+                      disabled:cursor-not-allowed disabled:opacity-40
+                      ${
+                        micOn
+                          ? 'bg-white/15 text-white hover:bg-white/25'
+                          : 'bg-rose-500 text-white shadow-lg shadow-rose-900/30'
+                      }
+                    `}
+                    title={
+                      micOn
+                        ? 'Couper le micro'
+                        : 'Activer le micro'
+                    }
+                    aria-label={
+                      micOn
+                        ? 'Couper le microphone'
+                        : 'Activer le microphone'
+                    }
+                  >
+                    {micOn ? (
+                      <Mic size={21} />
+                    ) : (
+                      <MicOff size={21} />
+                    )}
+                  </button>
+
+                  <span className="text-[10px] font-semibold text-white/85">
+                    {micOn ? 'Micro' : 'Muet'}
+                  </span>
+                </div>
+
+                {/* CAMERA */}
+                {callType === 'video' && (
+                  <div className="flex flex-1 flex-col items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={toggleCamera}
+                      disabled={!localStream}
+                      className={`
+                        flex h-14 w-14 items-center justify-center
+                        rounded-full border border-white/10
+                        transition active:scale-90
+                        disabled:cursor-not-allowed disabled:opacity-40
+                        ${
+                          cameraOn
+                            ? 'bg-white/15 text-white hover:bg-white/25'
+                            : 'bg-rose-500 text-white shadow-lg shadow-rose-900/30'
+                        }
+                      `}
+                      title={
+                        cameraOn
+                          ? 'Couper la caméra'
+                          : 'Activer la caméra'
+                      }
+                      aria-label={
+                        cameraOn
+                          ? 'Couper la caméra'
+                          : 'Activer la caméra'
+                      }
+                    >
+                      {cameraOn ? (
+                        <Video size={21} />
+                      ) : (
+                        <VideoOff size={21} />
+                      )}
+                    </button>
+
+                    <span className="text-[10px] font-semibold text-white/85">
+                      Caméra
+                    </span>
+                  </div>
                 )}
-              </button>
 
-              {/* CAMERA */}
+                {/* AUDIO MODE INDICATOR */}
+                {callType === 'audio' && (
+                  <div className="flex flex-1 flex-col items-center gap-2">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full border border-emerald-400/20 bg-emerald-500/15 text-emerald-300">
+                      <Volume2 size={21} />
+                    </span>
 
-              {callType === 'video' && (
-                <button
-                  type="button"
-                  onClick={toggleCamera}
-                  disabled={!localStream}
-                  className={`flex h-12 w-12 items-center justify-center rounded-full transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
-                    cameraOn
-                      ? 'bg-white/10 text-white hover:bg-white/20'
-                      : 'bg-rose-500 text-white shadow-lg shadow-rose-900/30'
-                  }`}
-                  title={
-                    cameraOn
-                      ? 'Couper la caméra'
-                      : 'Activer la caméra'
-                  }
-                >
-                  {cameraOn ? (
-                    <Video size={20} />
-                  ) : (
-                    <VideoOff size={20} />
-                  )}
-                </button>
-              )}
+                    <span className="text-[10px] font-semibold text-white/85">
+                      Audio
+                    </span>
+                  </div>
+                )}
 
-              {callType === 'audio' && (
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/25">
-                  <Volume2 size={20} />
-                </span>
-              )}
+                {/* END CALL */}
+                <div className="flex flex-1 flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => closeCall(true)}
+                    className="
+                      flex h-16 w-16 items-center justify-center
+                      rounded-full bg-[#f04452] text-white
+                      shadow-[0_8px_25px_rgba(240,68,82,0.35)]
+                      transition hover:bg-rose-600
+                      active:scale-90
+                      focus-visible:outline-none
+                      focus-visible:ring-4
+                      focus-visible:ring-rose-300/40
+                    "
+                    title="Terminer l’appel"
+                    aria-label="Terminer l'appel"
+                  >
+                    <PhoneOff size={25} />
+                  </button>
 
-              {/* END CALL */}
+                  <span className="text-[10px] font-semibold text-white/85">
+                    Terminer
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
 
-              <button
-                type="button"
-                onClick={() => closeCall(true)}
-                className="flex h-14 w-14 items-center justify-center rounded-full bg-rose-500 text-white shadow-lg shadow-rose-900/40 transition hover:scale-105 hover:bg-rose-600 active:scale-95"
-                title="Terminer l’appel"
-                aria-label="Terminer l'appel"
-              >
-                <PhoneOff size={23} />
-              </button>
-            </>
-          )}
-        </div>
+          {/* CALL STATUS FOOTNOTE */}
+          <p className="max-w-[90vw] truncate text-center text-[10px] font-medium text-white/45">
+            {isConnected
+              ? 'Connexion sécurisée NovaChat'
+              : statusLabel}
+          </p>
+        </footer>
       </div>
     </div>
   );
